@@ -1,0 +1,1192 @@
+
+<div
+  class="backend-connection"
+  [class.connected]="backendStatus === 'Connected'"
+  [class.offline]="backendStatus === 'Offline'"
+  [class.checking]="backendStatus === 'Checking'"
+>
+  <span class="connection-dot"></span>
+  <span>{{ backendStatus }}</span>
+  <span class="connection-message">{{ backendMessage }}</span>
+  <button
+    type="button"
+    class="connection-refresh"
+    (click)="checkBackendConnection()"
+    title="Check backend connection"
+  >↻</button>
+</div>
+
+@if (!showDashboard) {
+  @if (!showLogin) {
+    <main class="role-screen">
+      <div class="role-background-glow glow-one"></div>
+      <div class="role-background-glow glow-two"></div>
+      <div class="role-background-glow glow-three"></div>
+
+      <section class="role-content">
+        <div class="brand-large">
+          <div class="brand-icon-large">SM</div>
+          <div>
+            <h1>Project Management</h1>
+            <p>SMART PROJECT MANAGEMENT</p>
+          </div>
+        </div>
+
+        <div class="welcome-heading">
+          <span class="eyebrow">WELCOME TO YOUR WORKSPACE</span>
+          <h2>Welcome to <span>Project Management</span></h2>
+        </div>
+
+        <div class="role-grid">
+          <button type="button" class="role-card manager-card"
+            (click)="selectRole('Software Manager'); continueToLogin()">
+            <div class="role-card-icon">♛</div>
+            <div class="role-card-content"><h3>PM</h3></div>
+            <span class="role-card-arrow">→</span>
+          </button>
+
+          <button type="button" class="role-card admin-card"
+            (click)="selectRole('Admin'); continueToLogin()">
+            <div class="role-card-icon">⚙</div>
+            <div class="role-card-content"><h3>Admin</h3></div>
+            <span class="role-card-arrow">→</span>
+          </button>
+
+          <button type="button" class="role-card member-card"
+            (click)="selectRole('Member'); continueToLogin()">
+            <div class="role-card-icon">✦</div>
+            <div class="role-card-content"><h3>Member</h3></div>
+            <span class="role-card-arrow">→</span>
+          </button>
+        </div>
+
+        <p class="role-footer">PLAN · COLLABORATE · ACHIEVE</p>
+      </section>
+    </main>
+  } @else {
+    <main class="auth-screen">
+      <div class="auth-background-glow"></div>
+
+      <section class="auth-card">
+        <button type="button" class="back-button" (click)="backToRoles()">
+          ← Back to roles
+        </button>
+
+        <div class="auth-brand">
+          <div class="brand-icon">SM</div>
+          <div>
+            <h2>Software Manager</h2>
+            <p>Project Management Workspace</p>
+          </div>
+        </div>
+
+        <div class="auth-role-label">
+          <span class="status-dot"></span>
+          {{ selectedRole }}
+        </div>
+
+        <div class="auth-heading">
+          <h1>{{ authMode === 'register' ? 'Create your account' : 'Welcome back' }}</h1>
+          <p>
+            {{
+              authMode === 'register'
+                ? 'Register as a team member to get started.'
+                : 'Sign in to access your workspace.'
+            }}
+          </p>
+        </div>
+
+        @if (authError) {
+          <div class="alert alert-error">
+            <span>⚠</span>
+            {{ authError }}
+          </div>
+        }
+
+        @if (authSuccess) {
+          <div class="alert alert-success">{{ authSuccess }}</div>
+        }
+
+        @if (authMode === 'register' && selectedRole === 'Member') {
+          <form class="auth-form" (ngSubmit)="registerAccount()">
+            <label>Full name</label>
+            <input type="text" name="registerName"
+              [(ngModel)]="registerForm.fullName"
+              placeholder="Enter your full name" required />
+
+            <label>Email address</label>
+            <input type="email" name="registerEmail"
+              [(ngModel)]="registerForm.email"
+              placeholder="Enter your email" required />
+
+            <label>Password</label>
+            <div class="password-field">
+              <input [type]="showPassword ? 'text' : 'password'"
+                name="registerPassword"
+                [(ngModel)]="registerForm.password"
+                placeholder="Minimum 8 characters" required />
+              <button type="button" (click)="togglePassword()">
+                {{ showPassword ? 'Hide' : 'Show' }}
+              </button>
+            </div>
+
+            <label>Contact number</label>
+            <input type="tel" name="registerContact"
+              [(ngModel)]="registerForm.contactNumber"
+              placeholder="10-digit contact number"
+              maxlength="10" required />
+
+            <label>College admission number</label>
+            <input type="text" name="registerAdmission"
+              [(ngModel)]="registerForm.admissionNumber"
+              placeholder="Enter your admission number" required />
+
+            <button type="submit" class="primary-button auth-submit"
+              [disabled]="loading">
+              {{ loading ? 'Creating account...' : 'Create Account →' }}
+            </button>
+          </form>
+        } @else {
+          <form class="auth-form" (ngSubmit)="loginAccount()">
+            <label>Email address</label>
+            <input type="email" name="loginEmail"
+              [(ngModel)]="loginForm.email"
+              placeholder="Enter your email" required />
+
+            <label>Password</label>
+            <div class="password-field">
+              <input [type]="showPassword ? 'text' : 'password'"
+                name="loginPassword"
+                [(ngModel)]="loginForm.password"
+                placeholder="Enter your password" required />
+              <button type="button" (click)="togglePassword()">
+                {{ showPassword ? 'Hide' : 'Show' }}
+              </button>
+            </div>
+
+            <button type="submit" class="primary-button auth-submit"
+              [disabled]="loading">
+              {{ loading ? 'Signing in...' : 'Sign In →' }}
+            </button>
+          </form>
+        }
+
+        @if (selectedRole === 'Member') {
+          <div class="auth-switch">
+            @if (authMode === 'register') {
+              Already registered?
+              <button type="button" (click)="switchAuthMode('login')">Sign in</button>
+            } @else {
+              New member?
+              <button type="button" (click)="switchAuthMode('register')">Create account</button>
+            }
+          </div>
+        }
+
+        <p class="auth-security-note">
+          Your workspace access depends on your assigned role.
+        </p>
+      </section>
+    </main>
+  }
+} @else {
+  <main class="dashboard-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">SM</div>
+        <div>
+          <h2>Software Manager</h2>
+          <small>Project Workspace</small>
+        </div>
+      </div>
+
+      <div class="sidebar-profile">
+        <div class="avatar">{{ getInitials(currentUser?.fullName || 'User') }}</div>
+        <div class="sidebar-profile-info">
+          <strong>{{ currentUser?.fullName }}</strong>
+          <span>{{ currentUser?.role }}</span>
+        </div>
+        <span class="online-indicator"></span>
+      </div>
+
+      <div class="sidebar-label">WORKSPACE</div>
+
+      <nav class="sidebar-nav">
+        @for (item of navigationItems; track item) {
+          <button type="button" class="nav-item"
+            [class.active]="activePage === item"
+            (click)="setPage(item)">
+            <span class="nav-icon">
+              @switch (item) {
+                @case ('Overview') { ◫ }
+                @case ('Projects') { ▣ }
+                @case ('My Groups') { ◉ }
+                @case ('All Tasks') { ☑ }
+                @case ('Team Directory') { ♧ }
+                @case ('Communication') { ◌ }
+                @case ('Reports & Analytics') { ▥ }
+                @case ('Activity Log') { ◷ }
+                @case ('Settings') { ⚙ }
+              }
+            </span>
+            <span>{{ item }}</span>
+            @if (item === 'Communication') {
+              <span class="nav-live-dot"></span>
+            }
+          </button>
+        }
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="sidebar-help">
+          <span class="help-icon">✧</span>
+          <div>
+            <strong>Stay organized</strong>
+            <small>Keep your team moving.</small>
+          </div>
+        </div>
+        <button type="button" class="logout-button" (click)="logout()">
+          <span>↪</span>
+          Sign out
+        </button>
+      </div>
+    </aside>
+
+    <section class="dashboard-main">
+      <header class="dashboard-header">
+        <div>
+          <div class="breadcrumb">Workspace <span>/</span> {{ activePage }}</div>
+          <h1>{{ pageTitle }}</h1>
+          <p>{{ pageDescription }}</p>
+        </div>
+
+        <div class="header-actions">
+          <div class="header-date">
+            <span class="header-date-icon">◷</span>
+            <span>{{ todayTasks.length }} tasks due today</span>
+          </div>
+          <div class="header-user">
+            <div class="avatar small-avatar">
+              {{ getInitials(currentUser?.fullName || 'User') }}
+            </div>
+          </div>
+        </div>
+      </header>
+
+      @if (authError && showDashboard) {
+        <div class="dashboard-alert">
+          <span>⚠</span>
+          {{ authError }}
+          <button type="button" (click)="authError = ''">×</button>
+        </div>
+      }
+
+      @if (activePage === 'Overview') {
+        <section class="page-content">
+          <div class="welcome-banner">
+            <div>
+              <span class="eyebrow">YOUR WORKSPACE</span>
+              <h2>Hello, {{ currentUser?.fullName?.split(' ')?.[0] || 'there' }} 👋</h2>
+              <p>Here's what's happening across your workspace.</p>
+            </div>
+            @if (isManager) {
+              <button type="button" class="primary-button" (click)="openCreateProject()">
+                + New Project
+              </button>
+            }
+          </div>
+
+          <div class="stats-grid">
+            <article class="stat-card stat-purple">
+              <div class="stat-card-top"><span>Projects</span><span class="stat-icon">▣</span></div>
+              <h2>{{ totalProjects }}</h2>
+              <small>Available projects</small>
+            </article>
+            <article class="stat-card stat-blue">
+              <div class="stat-card-top"><span>Total Tasks</span><span class="stat-icon">☷</span></div>
+              <h2>{{ totalTasks }}</h2>
+              <small>Tasks in your workspace view</small>
+            </article>
+            <article class="stat-card stat-green">
+              <div class="stat-card-top"><span>Completed</span><span class="stat-icon">✓</span></div>
+              <h2>{{ completedTasks }}</h2>
+              <small>{{ completionPercentage }}% completion</small>
+            </article>
+            <article class="stat-card stat-yellow">
+              <div class="stat-card-top"><span>In Progress</span><span class="stat-icon">◷</span></div>
+              <h2>{{ inProgressTasks }}</h2>
+              <small>Currently being worked on</small>
+            </article>
+            <article class="stat-card stat-red">
+              <div class="stat-card-top"><span>Overdue</span><span class="stat-icon">!</span></div>
+              <h2>{{ overdueTasks }}</h2>
+              <small>Past deadline and incomplete</small>
+            </article>
+          </div>
+
+          <div class="overview-grid">
+            <section class="content-card overview-projects">
+              <div class="section-heading">
+                <div><h3>Projects</h3><p>Current project overview</p></div>
+                <button type="button" class="text-button" (click)="setPage('Projects')">View all →</button>
+              </div>
+
+              @if (projects.length) {
+                <div class="project-list">
+                  @for (project of projects.slice(0, 4); track project.id) {
+                    <article class="project-row">
+                      <div class="project-color-icon">▣</div>
+                      <div class="project-row-main">
+                        <strong>{{ project.name }}</strong>
+                        <small>{{ project.status }} · {{ project.priority }} priority</small>
+                        <div class="progress-track">
+                          <div class="progress-fill" [style.width.%]="projectProgress(project.id)"></div>
+                        </div>
+                      </div>
+                      <span class="progress-number">{{ projectProgress(project.id) }}%</span>
+                    </article>
+                  }
+                </div>
+              } @else {
+                <div class="empty-state">
+                  <span>▣</span><h3>No projects yet</h3>
+                  <p>Projects will appear here once created.</p>
+                </div>
+              }
+            </section>
+
+            <section class="content-card overview-task-summary">
+              <div class="section-heading">
+                <div><h3>Task Summary</h3><p>Current task distribution</p></div>
+              </div>
+              <div class="summary-donut-wrap">
+                <div class="donut-chart" [style.background]="taskDonutStyle">
+                  <div class="donut-inner">
+                    <strong>{{ completionPercentage }}%</strong>
+                    <span>Completed</span>
+                  </div>
+                </div>
+              </div>
+              <div class="chart-legend">
+                <div><span class="legend-dot green-dot"></span>Completed<strong>{{ completedTasks }}</strong></div>
+                <div><span class="legend-dot yellow-dot"></span>In Progress<strong>{{ inProgressTasks }}</strong></div>
+                <div><span class="legend-dot red-dot"></span>To Do<strong>{{ todoTasks }}</strong></div>
+              </div>
+            </section>
+          </div>
+
+          <section class="content-card">
+            <div class="section-heading">
+              <div><h3>Upcoming Deadlines</h3><p>Tasks that need attention</p></div>
+              <button type="button" class="text-button" (click)="setPage('All Tasks')">View tasks →</button>
+            </div>
+            @if (upcomingTasks.length) {
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr><th>Task</th><th>Group</th><th>Assigned To</th><th>Priority</th><th>Deadline</th><th>Status</th></tr>
+                  </thead>
+                  <tbody>
+                    @for (task of upcomingTasks; track task.id) {
+                      <tr>
+                        <td><strong>{{ task.title }}</strong></td>
+                        <td>{{ task.groupName }}</td>
+                        <td>{{ task.assignedToName }}</td>
+                        <td><span class="priority-badge" [class]="'priority-badge ' + task.priority.toLowerCase()">{{ task.priority }}</span></td>
+                        <td>{{ formatDate(task.deadline) }}</td>
+                        <td><span class="status-badge" [class]="'status-badge ' + task.status.toLowerCase().replace(' ', '-')">{{ task.status }}</span></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <div class="empty-state compact-empty"><p>No upcoming deadlines found.</p></div>
+            }
+          </section>
+        </section>
+      }
+
+      @if (activePage === 'Projects') {
+        <section class="page-content">
+          <div class="page-toolbar">
+            <div><h2>All Projects</h2><p>{{ projects.length }} projects available</p></div>
+            @if (isManager) {
+              <button type="button" class="primary-button" (click)="openCreateProject()">+ Create Project</button>
+            }
+          </div>
+
+          @if (projects.length) {
+            <div class="project-card-grid">
+              @for (project of projects; track project.id) {
+                <article class="project-card" [class.selected-project]="selectedProjectId === project.id">
+                  <div class="project-card-top">
+                    <div class="project-color-icon">▣</div>
+                    <span class="status-badge">{{ project.status }}</span>
+                  </div>
+                  <h3>{{ project.name }}</h3>
+                  <p class="project-description">{{ project.description || 'No project description provided.' }}</p>
+                  <div class="project-meta">
+                    <span>Priority: {{ project.priority }}</span>
+                    <span>Deadline: {{ formatDate(project.deadline) }}</span>
+                  </div>
+                  <div class="project-progress-heading">
+                    <span>Project progress</span><strong>{{ projectProgress(project.id) }}%</strong>
+                  </div>
+                  <div class="progress-track">
+                    <div class="progress-fill" [style.width.%]="projectProgress(project.id)"></div>
+                  </div>
+                  <div class="project-card-actions">
+                    <button type="button" class="secondary-button" (click)="selectProject(project.id)">
+                      {{ selectedProjectId === project.id ? 'Selected' : 'View Tasks' }}
+                    </button>
+                    @if (isManager) {
+                      <button type="button" class="danger-icon-button" title="Delete project" (click)="deleteProject(project.id)">×</button>
+                    }
+                  </div>
+                </article>
+              }
+            </div>
+          } @else {
+            <div class="empty-state large-empty">
+              <span>▣</span><h3>No projects created</h3><p>Start by creating your first project.</p>
+              @if (isManager) {
+                <button type="button" class="primary-button" (click)="openCreateProject()">Create your first project</button>
+              }
+            </div>
+          }
+
+          @if (selectedProject) {
+            <section class="content-card selected-project-tasks">
+              <div class="section-heading">
+                <div>
+                  <span class="eyebrow">SELECTED PROJECT</span>
+                  <h3>{{ selectedProject.name }}</h3>
+                  <p>{{ selectedProjectTasks.length }} tasks in this project</p>
+                </div>
+                @if (isManager) {
+                  <button type="button" class="primary-button" (click)="openCreateTask()">+ Assign Task</button>
+                }
+              </div>
+
+              @if (selectedProjectTasks.length) {
+                <div class="table-responsive">
+                  <table class="data-table">
+                    <thead>
+                      <tr><th>Task</th><th>Group</th><th>Assigned To</th><th>Priority</th><th>Deadline</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                      @for (task of selectedProjectTasks; track task.id) {
+                        <tr>
+                          <td><strong>{{ task.title }}</strong></td>
+                          <td>{{ task.groupName }}</td>
+                          <td>{{ task.assignedToName }}</td>
+                          <td><span class="priority-badge" [class]="'priority-badge ' + task.priority.toLowerCase()">{{ task.priority }}</span></td>
+                          <td>{{ formatDate(task.deadline) }}</td>
+                          <td>
+                            @if (canUpdateTask(task)) {
+                              <select [ngModel]="task.status" (ngModelChange)="changeTaskStatus(task, $event)" [name]="'projectTaskStatus' + task.id">
+                                <option value="To Do">To Do</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Done">Done</option>
+                              </select>
+                            } @else {
+                              <span class="status-badge">{{ task.status }}</span>
+                            }
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              } @else {
+                <div class="empty-state compact-empty"><p>No tasks assigned to this project yet.</p></div>
+              }
+            </section>
+          }
+        </section>
+      }
+
+      @if (activePage === 'My Groups') {
+        <section class="page-content">
+          <div class="page-toolbar">
+            <div><h2>Project Groups</h2><p>Groups are organized using assigned tasks.</p></div>
+            <span class="count-pill">{{ myGroups.length }} Groups</span>
+          </div>
+          @if (myGroups.length) {
+            <div class="group-card-grid">
+              @for (group of myGroups; track group) {
+                <article class="group-card">
+                  <div class="group-card-top">
+                    <div class="group-avatar">◉</div>
+                    <span class="status-badge">{{ getGroupProgress(group) }}% complete</span>
+                  </div>
+                  <h3>{{ group }}</h3>
+                  <p>{{ getMembersForGroup(group).length }} team members</p>
+                  <div class="group-member-avatars">
+                    @for (member of getMembersForGroup(group).slice(0, 5); track member) {
+                      <span class="mini-avatar" [title]="member">{{ getInitials(member) }}</span>
+                    }
+                  </div>
+                  <div class="group-progress-label">
+                    <span>Task progress</span>
+                    <strong>{{ getGroupCompletedCount(group) }}/{{ getGroupTaskCount(group) }}</strong>
+                  </div>
+                  <div class="progress-track">
+                    <div class="progress-fill" [style.width.%]="getGroupProgress(group)"></div>
+                  </div>
+                  <button type="button" class="secondary-button full-width-button"
+                    (click)="selectChatGroup(group); setPage('Communication')">
+                    Open Group Chat →
+                  </button>
+                </article>
+              }
+            </div>
+          } @else {
+            <div class="empty-state large-empty">
+              <span>◉</span><h3>No groups available</h3>
+              <p>Groups will appear when tasks are assigned to them.</p>
+            </div>
+          }
+        </section>
+      }
+
+      @if (activePage === 'All Tasks') {
+        <section class="page-content">
+          <div class="page-toolbar">
+            <div><h2>Task Management</h2><p>Monitor tasks and their current status.</p></div>
+            <span class="count-pill">{{ filteredTasks.length }} Tasks</span>
+          </div>
+          <div class="filter-toolbar">
+            <div class="search-box">
+              <span>⌕</span>
+              <input type="search" [(ngModel)]="searchTerm" placeholder="Search tasks, groups or members..." name="taskSearch" />
+            </div>
+            <select [(ngModel)]="selectedStatusFilter" name="taskStatusFilter">
+              <option value="All">All Statuses</option>
+              <option value="To Do">To Do</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Done">Done</option>
+            </select>
+            <button type="button" class="secondary-button" (click)="clearFilters()">Clear filters</button>
+          </div>
+          <div class="task-summary-strip">
+            <div><span class="legend-dot red-dot"></span> To Do <strong>{{ todoTasks }}</strong></div>
+            <div><span class="legend-dot yellow-dot"></span> In Progress <strong>{{ inProgressTasks }}</strong></div>
+            <div><span class="legend-dot green-dot"></span> Done <strong>{{ completedTasks }}</strong></div>
+          </div>
+          @if (filteredTasks.length) {
+            <div class="task-card-list">
+              @for (task of filteredTasks; track task.id) {
+                <article class="task-list-card">
+                  <div class="task-list-main">
+                    <div class="task-list-title">
+                      <h3>{{ task.title }}</h3>
+                      <span class="priority-badge" [class]="'priority-badge ' + task.priority.toLowerCase()">{{ task.priority }}</span>
+                    </div>
+                    <p>{{ task.description || 'No description provided.' }}</p>
+                    <div class="task-meta">
+                      <span>◉ {{ task.groupName }}</span>
+                      <span>♧ {{ task.assignedToName }}</span>
+                      <span>◷ {{ formatDate(task.deadline) }}</span>
+                    </div>
+                    @if (task.attachments.length) {
+                      <div class="task-attachments">
+                        @for (attachment of task.attachments; track attachment.url) {
+                          <a [href]="attachment.url" target="_blank" rel="noopener noreferrer" class="attachment-link">
+                            ↗ {{ attachment.name }}
+                          </a>
+                        }
+                      </div>
+                    }
+                  </div>
+                  <div class="task-list-status">
+                    @if (canUpdateTask(task)) {
+                      <select [ngModel]="task.status" (ngModelChange)="changeTaskStatus(task, $event)" [name]="'taskStatus' + task.id">
+                        <option value="To Do">To Do</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Done">Done</option>
+                      </select>
+                    } @else {
+                      <span class="status-badge">{{ task.status }}</span>
+                    }
+                  </div>
+                </article>
+              }
+            </div>
+          } @else {
+            <div class="empty-state large-empty">
+              <span>☑</span><h3>No tasks found</h3>
+              <p>Try changing your search or status filter.</p>
+            </div>
+          }
+        </section>
+      }
+
+      @if (activePage === 'Team Directory') {
+        <section class="page-content">
+          @if (isManager || isAdmin) {
+            <div class="page-toolbar">
+              <div><h2>Team Directory</h2><p>Member assignments and task progress.</p></div>
+              <span class="count-pill">{{ directoryMembers.length }} Members</span>
+            </div>
+            <div class="directory-summary">
+              <article class="directory-stat"><span>Total Members</span><strong>{{ directoryMembers.length }}</strong></article>
+              <article class="directory-stat"><span>Assigned Groups</span><strong>{{ groups.length }}</strong></article>
+              <article class="directory-stat"><span>Tasks Completed</span><strong>{{ completedTasks }}</strong></article>
+            </div>
+            <div class="filter-toolbar">
+              <div class="search-box">
+                <span>⌕</span>
+                <input type="search" [(ngModel)]="searchTerm" name="directorySearch" placeholder="Search members, groups or projects..." />
+              </div>
+            </div>
+            @if (filteredTeamMembers.length) {
+              <div class="directory-grid">
+                @for (member of filteredTeamMembers; track member.uid) {
+                  <article class="directory-card">
+                    <div class="directory-card-top">
+                      <div class="directory-avatar">{{ getInitials(member.fullName) }}</div>
+                      <span class="availability-badge"
+                        [class.available]="getMemberAvailability(member.uid) === 'Available'"
+                        [class.active]="getMemberAvailability(member.uid) === 'Active'">
+                        {{ getMemberAvailability(member.uid) }}
+                      </span>
+                    </div>
+                    <h3>{{ member.fullName }}</h3>
+                    <p class="directory-role">Team Member</p>
+                    <div class="directory-info">
+                      <div><span>Assigned Group</span><strong>{{ getMemberGroups(member.uid) }}</strong></div>
+                      <div><span>Project</span><strong>{{ getMemberProjects(member.uid) }}</strong></div>
+                    </div>
+                    <div class="member-task-stats">
+                      <div><strong>{{ getMemberTaskCount(member.uid) }}</strong><span>Total Tasks</span></div>
+                      <div><strong>{{ getMemberCompletedCount(member.uid) }}</strong><span>Completed</span></div>
+                    </div>
+                    <div class="member-progress-heading">
+                      <span>Completion</span><strong>{{ getMemberProgress(member.uid) }}%</strong>
+                    </div>
+                    <div class="progress-track">
+                      <div class="progress-fill green-fill" [style.width.%]="getMemberProgress(member.uid)"></div>
+                    </div>
+                  </article>
+                }
+              </div>
+            } @else {
+              <div class="empty-state large-empty">
+                <span>♧</span><h3>No team members found</h3>
+                <p>Registered members will appear here.</p>
+              </div>
+            }
+          } @else {
+            <div class="access-denied">
+              <span>🔒</span><h3>Access restricted</h3>
+              <p>The Team Directory is available to Software Manager and Admin accounts.</p>
+            </div>
+          }
+        </section>
+      }
+
+      @if (activePage === 'Communication') {
+        <section class="page-content communication-page">
+          <div class="communication-feature-grid">
+            <article class="communication-feature">
+              <span class="communication-feature-icon">◌</span>
+              <div><strong>Group Chat</strong><p>Real-time text communication</p></div>
+            </article>
+            <article class="communication-feature">
+              <span class="communication-feature-icon">♫</span>
+              <div><strong>Voice Messages</strong><p>Record and share audio updates</p></div>
+            </article>
+            <article class="communication-feature">
+              <span class="communication-feature-icon">↥</span>
+              <div><strong>File Sharing</strong><p>Share documents, images and videos</p></div>
+            </article>
+          </div>
+
+          <div class="communication-layout">
+            <aside class="communication-sidebar">
+              <div class="communication-sidebar-heading">
+                <div><h3>My Groups</h3><p>{{ availableChatGroups.length }} conversations</p></div>
+              </div>
+              @if (availableChatGroups.length) {
+                <div class="chat-group-list">
+                  @for (group of availableChatGroups; track group) {
+                    <button type="button" class="chat-group-item"
+                      [class.active]="selectedChatGroup === group"
+                      (click)="selectChatGroup(group)">
+                      <span class="chat-group-avatar">◉</span>
+                      <span class="chat-group-info"><strong>{{ group }}</strong><small>{{ getMembersForGroup(group).length }} members</small></span>
+                      <span class="chat-group-arrow">›</span>
+                    </button>
+                  }
+                </div>
+              } @else {
+                <div class="empty-state compact-empty"><p>No assigned groups available.</p></div>
+              }
+            </aside>
+
+            <section class="chat-window">
+              @if (selectedChatGroup) {
+                <header class="chat-header">
+                  <div class="chat-header-group">
+                    <div class="chat-group-avatar">◉</div>
+                    <div><h3>{{ selectedChatGroup }}</h3><p>{{ getMembersForGroup(selectedChatGroup).length }} group members</p></div>
+                  </div>
+                  <span class="chat-status"><span class="status-dot"></span>Group conversation</span>
+                </header>
+
+                <div class="chat-messages">
+                  @if (chatLoading) {
+                    <div class="chat-placeholder">Loading messages...</div>
+                  } @else if (chatMessages.length) {
+                    @for (message of chatMessages; track message.id) {
+                      <article class="chat-message" [class.own-message]="isOwnMessage(message)">
+                        @if (!isOwnMessage(message)) {
+                          <div class="chat-message-avatar">{{ getInitials(message.senderName) }}</div>
+                        }
+                        <div class="chat-message-content">
+                          @if (!isOwnMessage(message)) {
+                            <div class="chat-sender-name">{{ message.senderName }} <span>{{ message.senderRole }}</span></div>
+                          }
+                          <div class="chat-bubble">
+                            @if (message.type === 'text') {
+                              <p>{{ message.text }}</p>
+                            }
+                            @if (message.type === 'file' && message.fileUrl) {
+                              <a class="chat-file-link" [href]="message.fileUrl" target="_blank" rel="noopener noreferrer">
+                                <span>↗</span>
+                                <span><strong>{{ message.fileName }}</strong><small>Open shared file</small></span>
+                              </a>
+                            }
+                            @if (message.type === 'voice' && message.fileUrl) {
+                              <div class="voice-message-player">
+                                <span>♫</span><audio controls [src]="message.fileUrl"></audio>
+                              </div>
+                            }
+                          </div>
+                          <small class="chat-time">{{ formatMessageTime(message.createdAt) }}</small>
+                        </div>
+                      </article>
+                    }
+                  } @else {
+                    <div class="chat-placeholder">
+                      <span>◌</span><h3>Start the conversation</h3><p>Send a message to your group.</p>
+                    </div>
+                  }
+                </div>
+
+                @if (chatError) {
+                  <div class="chat-error">{{ chatError }}</div>
+                }
+
+                <div class="chat-composer">
+                  @if (chatSelectedFile) {
+                    <div class="selected-chat-file">
+                      <span>📎 {{ chatSelectedFile.name }}</span>
+                      <button type="button" (click)="chatSelectedFile = null">×</button>
+                    </div>
+                  }
+
+                  @if (voicePreviewUrl && !isRecordingVoice) {
+                    <div class="voice-preview">
+                      <span>Voice preview</span>
+                      <audio controls [src]="voicePreviewUrl"></audio>
+                      <button type="button" class="secondary-button" (click)="clearVoicePreview()">Discard</button>
+                      <button type="button" class="primary-button" (click)="sendVoiceMessage()">Send voice</button>
+                    </div>
+                  }
+
+                  <form class="chat-input-row" (ngSubmit)="sendChatMessage()">
+                    <input type="text" name="chatText" [(ngModel)]="chatText" placeholder="Write a message..." autocomplete="off" />
+                    <label class="chat-tool-button" title="Attach a file">
+                      ↥
+                      <input type="file" hidden (change)="onChatFileSelected($event)"
+                        accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip" />
+                    </label>
+                    <button type="button" class="chat-tool-button" title="Record voice message"
+                      (click)="startVoiceRecording()" [disabled]="isRecordingVoice">🎙</button>
+                    <button type="submit" class="chat-send-button" [disabled]="!chatText.trim()">➤</button>
+                  </form>
+
+                  @if (isRecordingVoice) {
+                    <div class="recording-indicator">
+                      <span class="recording-dot"></span>
+                      Recording voice message...
+                      <button type="button" class="danger-button" (click)="stopVoiceRecording()">Stop recording</button>
+                    </div>
+                  }
+                  @if (chatSelectedFile) {
+                    <button type="button" class="share-file-button" (click)="sendChatFile()">Share selected file</button>
+                  }
+                </div>
+              } @else {
+                <div class="chat-placeholder no-chat-selected">
+                  <span>◌</span><h3>Select a group</h3><p>Choose one of your groups to start communicating.</p>
+                </div>
+              }
+            </section>
+          </div>
+        </section>
+      }
+
+      @if (activePage === 'Reports & Analytics') {
+        <section class="page-content">
+          <div class="page-toolbar">
+            <div><h2>Reports & Analytics</h2><p>Visual insights based on currently available task data.</p></div>
+            <span class="count-pill">Live task data</span>
+          </div>
+
+          <div class="analytics-summary-grid">
+            <article class="analytics-summary-card"><span>Total Tasks</span><strong>{{ totalTasks }}</strong><small>Tasks in current workspace view</small></article>
+            <article class="analytics-summary-card green-analytics"><span>Completed</span><strong>{{ completedTasks }}</strong><small>{{ completionPercentage }}% completion</small></article>
+            <article class="analytics-summary-card yellow-analytics"><span>In Progress</span><strong>{{ inProgressTasks }}</strong><small>Currently active tasks</small></article>
+            <article class="analytics-summary-card red-analytics"><span>Overdue</span><strong>{{ overdueTasks }}</strong><small>Incomplete past-deadline tasks</small></article>
+          </div>
+
+          <div class="analytics-chart-grid">
+            <article class="chart-card">
+              <div class="chart-card-heading">
+                <div><h3>Task Status Distribution</h3><p>Current status of all visible tasks</p></div>
+                <span class="chart-heading-icon">◉</span>
+              </div>
+              <div class="donut-chart-container">
+                <div class="donut-chart" [style.background]="taskDonutStyle">
+                  <div class="donut-inner"><strong>{{ totalTasks }}</strong><span>Total Tasks</span></div>
+                </div>
+              </div>
+              <div class="chart-legend">
+                <div><span class="legend-dot green-dot"></span>Completed<strong>{{ completedTasks }}</strong></div>
+                <div><span class="legend-dot yellow-dot"></span>In Progress<strong>{{ inProgressTasks }}</strong></div>
+                <div><span class="legend-dot red-dot"></span>To Do<strong>{{ todoTasks }}</strong></div>
+              </div>
+            </article>
+
+            <article class="chart-card">
+              <div class="chart-card-heading">
+                <div><h3>Priority Distribution</h3><p>Task count by priority level</p></div>
+                <span class="chart-heading-icon">▥</span>
+              </div>
+              <div class="analytics-bar-list">
+                <div class="analytics-bar-row">
+                  <div class="analytics-bar-label"><span>High Priority</span><strong>{{ getPriorityCount('High') }}</strong></div>
+                  <div class="analytics-bar-track"><div class="analytics-bar red-bar" [style.width.%]="highPriorityPercent"></div></div>
+                </div>
+                <div class="analytics-bar-row">
+                  <div class="analytics-bar-label"><span>Medium Priority</span><strong>{{ getPriorityCount('Medium') }}</strong></div>
+                  <div class="analytics-bar-track"><div class="analytics-bar yellow-bar" [style.width.%]="mediumPriorityPercent"></div></div>
+                </div>
+                <div class="analytics-bar-row">
+                  <div class="analytics-bar-label"><span>Low Priority</span><strong>{{ getPriorityCount('Low') }}</strong></div>
+                  <div class="analytics-bar-track"><div class="analytics-bar green-bar" [style.width.%]="lowPriorityPercent"></div></div>
+                </div>
+              </div>
+              <div class="chart-footnote">Priority distribution is calculated from current task assignments.</div>
+            </article>
+          </div>
+
+          <section class="content-card analytics-section">
+            <div class="section-heading"><div><h3>Project Performance</h3><p>Completion progress for each project</p></div></div>
+            @if (projectReport.length) {
+              <div class="project-performance-list">
+                @for (report of projectReport; track report.name) {
+                  <div class="performance-row">
+                    <div class="performance-row-heading">
+                      <strong>{{ report.name }}</strong>
+                      <span>{{ report.completed }}/{{ report.total }} completed · {{ report.progress }}%</span>
+                    </div>
+                    <div class="analytics-bar-track performance-track">
+                      <div class="analytics-bar green-bar" [style.width.%]="report.progress"></div>
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="empty-state compact-empty"><p>Project performance will appear when projects are created.</p></div>
+            }
+          </section>
+
+          <section class="content-card analytics-section">
+            <div class="section-heading"><div><h3>Group Performance</h3><p>Task completion by project group</p></div></div>
+            @if (groups.length) {
+              <div class="group-performance-grid">
+                @for (group of groups; track group) {
+                  <article class="group-performance-card">
+                    <div class="group-performance-heading"><strong>{{ group }}</strong><span>{{ getGroupProgress(group) }}%</span></div>
+                    <div class="analytics-bar-track">
+                      <div class="analytics-bar green-bar" [style.width.%]="getGroupProgress(group)"></div>
+                    </div>
+                    <div class="group-performance-meta">
+                      <span>{{ getGroupCompletedCount(group) }} / {{ getTasksForGroup(group).length }} completed</span>
+                      <span>{{ getMembersForGroup(group).length }} members</span>
+                    </div>
+                  </article>
+                }
+              </div>
+            } @else {
+              <div class="empty-state compact-empty"><p>Group analytics will appear when tasks are assigned.</p></div>
+            }
+          </section>
+
+          <div class="analytics-note">
+            <span>ⓘ</span>
+            These charts show current task status and assignments. Historical daily or weekly trends are not displayed because the app does not yet store task status history.
+          </div>
+        </section>
+      }
+
+      @if (activePage === 'Activity Log') {
+        <section class="page-content">
+          <div class="page-toolbar">
+            <div><h2>Recent Task Activity</h2><p>Recently listed tasks and their current status.</p></div>
+          </div>
+          @if (recentActivity.length) {
+            <div class="activity-list">
+              @for (task of recentActivity; track task.id) {
+                <article class="activity-item">
+                  <div class="activity-icon">☑</div>
+                  <div class="activity-content">
+                    <strong>{{ task.title }}</strong>
+                    <p>{{ task.assignedToName }} · {{ task.groupName }}</p>
+                    <small>{{ task.priority }} priority · Deadline: {{ formatDate(task.deadline) }}</small>
+                  </div>
+                  <span class="status-badge">{{ task.status }}</span>
+                </article>
+              }
+            </div>
+          } @else {
+            <div class="empty-state large-empty">
+              <span>◷</span><h3>No task activity yet</h3>
+              <p>Task information will appear here once tasks are assigned.</p>
+            </div>
+          }
+        </section>
+      }
+
+      @if (activePage === 'Settings') {
+        <section class="page-content">
+          <div class="page-toolbar">
+            <div><h2>Workspace Settings</h2><p>Customize the appearance and behavior of your workspace.</p></div>
+            <span class="settings-saved-indicator"><span class="status-dot"></span>Saved automatically</span>
+          </div>
+
+          <section class="content-card settings-section">
+            <div class="settings-section-heading">
+              <div class="settings-section-icon">◐</div>
+              <div><h3>Appearance</h3><p>Choose how your workspace looks.</p></div>
+            </div>
+            <div class="settings-option">
+              <div><strong>Theme</strong><p>Switch between dark and light appearance.</p></div>
+              <div class="theme-selector">
+                <button type="button" class="theme-choice" [class.active]="theme === 'dark'" (click)="setTheme('dark')">
+                  <span class="theme-preview dark-preview">◐</span>Dark
+                </button>
+                <button type="button" class="theme-choice" [class.active]="theme === 'light'" (click)="setTheme('light')">
+                  <span class="theme-preview light-preview">☀</span>Light
+                </button>
+              </div>
+            </div>
+            <div class="settings-option">
+              <div><strong>Compact Layout</strong><p>Reduce spacing to fit more information on screen.</p></div>
+              <label class="toggle-switch">
+                <input type="checkbox" [(ngModel)]="compactLayout" name="compactLayout" (ngModelChange)="saveSettings()" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </section>
+
+          <section class="content-card settings-section">
+            <div class="settings-section-heading">
+              <div class="settings-section-icon">♢</div>
+              <div><h3>Notifications</h3><p>Manage your notification preferences.</p></div>
+            </div>
+            <div class="settings-option">
+              <div><strong>Desktop Notifications</strong><p>Allow browser notifications where supported.</p></div>
+              <label class="toggle-switch">
+                <input type="checkbox" [(ngModel)]="desktopNotifications" name="desktopNotifications"
+                  (ngModelChange)="$event ? requestDesktopNotificationPermission() : saveSettings()" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="settings-option">
+              <div><strong>Sound Notifications</strong><p>Enable sound notification preference.</p></div>
+              <label class="toggle-switch">
+                <input type="checkbox" [(ngModel)]="soundNotifications" name="soundNotifications" (ngModelChange)="saveSettings()" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="settings-option">
+              <div><strong>Email Notifications</strong><p>Save your preference for future email notification integration.</p></div>
+              <label class="toggle-switch">
+                <input type="checkbox" [(ngModel)]="emailNotifications" name="emailNotifications" (ngModelChange)="saveSettings()" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </section>
+
+          <section class="content-card settings-section">
+            <div class="settings-section-heading">
+              <div class="settings-section-icon">◎</div>
+              <div><h3>Regional Preferences</h3><p>Choose your preferred date format and language.</p></div>
+            </div>
+            <div class="settings-option">
+              <div><strong>Date Format</strong><p>Choose how dates are displayed in the workspace.</p></div>
+              <select [(ngModel)]="dateFormat" name="dateFormat" (ngModelChange)="saveSettings()">
+                <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+                <option value="MM/DD/YYYY">MM/DD/YYYY</option>
+                <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+              </select>
+            </div>
+            <div class="settings-option">
+              <div><strong>Language</strong><p>Choose your preferred interface language.</p></div>
+              <select [(ngModel)]="language" name="language" (ngModelChange)="saveSettings()">
+                <option value="English">English</option>
+                <option value="Hindi">Hindi</option>
+                <option value="Malayalam">Malayalam</option>
+              </select>
+            </div>
+          </section>
+
+          <div class="settings-note">
+            <span>ⓘ</span>
+            Your settings are saved in this browser. Email notifications and sound alerts are preferences only until their delivery functionality is connected.
+          </div>
+        </section>
+      }
+    </section>
+  </main>
+}
+
+@if (showCreateProject) {
+  <div class="modal-backdrop" (click)="closeCreateProject()">
+    <section class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">PROJECT MANAGEMENT</span>
+          <h2>Create New Project</h2>
+          <p>Add a project to your workspace.</p>
+        </div>
+        <button type="button" class="modal-close" (click)="closeCreateProject()">×</button>
+      </div>
+
+      <form class="modal-form" (ngSubmit)="createProject()">
+        <label>Project name *</label>
+        <input type="text" name="projectName" [(ngModel)]="newProject.name" placeholder="Enter project name" required />
+
+        <label>Description</label>
+        <textarea name="projectDescription" [(ngModel)]="newProject.description" placeholder="Describe the project..." rows="3"></textarea>
+
+        <div class="form-grid-two">
+          <div>
+            <label>Start date</label>
+            <input type="date" name="projectStartDate" [(ngModel)]="newProject.startDate" />
+          </div>
+          <div>
+            <label>Deadline</label>
+            <input type="date" name="projectDeadline" [(ngModel)]="newProject.deadline" />
+          </div>
+        </div>
+
+        <div class="form-grid-two">
+          <div>
+            <label>Priority</label>
+            <select name="projectPriority" [(ngModel)]="newProject.priority">
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+          <div>
+            <label>Status</label>
+            <select name="projectStatus" [(ngModel)]="newProject.status">
+              <option value="Planning">Planning</option>
+              <option value="Active">Active</option>
+              <option value="On Hold">On Hold</option>
+              <option value="Completed">Completed</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="secondary-button" (click)="closeCreateProject()">Cancel</button>
+          <button type="submit" class="primary-button">Create Project</button>
+        </div>
+      </form>
+    </section>
+  </div>
+}
+
+@if (showCreateTask) {
+  <div class="modal-backdrop" (click)="closeCreateTask()">
+    <section class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">TASK MANAGEMENT</span>
+          <h2>Assign New Task</h2>
+          <p>Create a task and assign it to a registered member.</p>
+        </div>
+        <button type="button" class="modal-close" (click)="closeCreateTask()">×</button>
+      </div>
+
+      <form class="modal-form" (ngSubmit)="createTask()">
+        <label>Project</label>
+        <input type="text" [value]="selectedProject?.name || ''" disabled />
+
+        <label>Group name *</label>
+        <input type="text" name="taskGroupName" [(ngModel)]="newTask.groupName" placeholder="Example: Group 2" required />
+
+        <label>Task title *</label>
+        <input type="text" name="taskTitle" [(ngModel)]="newTask.title" placeholder="Enter task title" required />
+
+        <label>Description</label>
+        <textarea name="taskDescription" [(ngModel)]="newTask.description" rows="3" placeholder="Describe the task and requirements..."></textarea>
+
+        <label>Assign to registered Member *</label>
+        <input type="text" name="taskAssignedMember" [(ngModel)]="newTask.assignedToName" placeholder="Enter exact registered member full name" required />
+
+        <div class="form-grid-two">
+          <div>
+            <label>Priority</label>
+            <select name="taskPriority" [(ngModel)]="newTask.priority">
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+          <div>
+            <label>Deadline</label>
+            <input type="date" name="taskDeadline" [(ngModel)]="newTask.deadline" />
+          </div>
+        </div>
+
+        <!-- TASK ATTACHMENTS TEMPORARILY DISABLED -->
+        <label>Attachments</label>
+        <div class="file-upload-area attachments-unavailable">
+          <span>📎</span>
+          <strong>File uploads temporarily unavailable</strong>
+          <small>
+            Task attachments will be enabled after an alternative storage
+            solution is connected.
+          </small>
+        </div>
+        <div class="settings-note">
+          <span>ⓘ</span>
+          You can create and assign tasks without attachments.
+        </div>
+
+        @if (authError) {
+          <div class="alert alert-error">{{ authError }}</div>
+        }
+
+        <div class="modal-actions">
+          <button type="button" class="secondary-button" (click)="closeCreateTask()" [disabled]="uploadingTask">
+            Cancel
+          </button>
+          <button type="submit" class="primary-button" [disabled]="uploadingTask">
+            {{ uploadingTask ? 'Creating task...' : 'Create Task' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+}

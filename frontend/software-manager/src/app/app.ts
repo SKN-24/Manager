@@ -1,0 +1,2450 @@
+
+import { ApiService } from './api.service';
+import type { BackendHealth } from './api.service';
+
+import {
+  Component,
+  NgZone,
+  OnDestroy,
+  ChangeDetectorRef
+} from '@angular/core';
+
+import { FormsModule } from '@angular/forms';
+
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged,
+  setPersistence,
+  browserLocalPersistence,
+  User
+} from 'firebase/auth';
+
+import {
+  doc,
+  setDoc,
+  getDoc,
+  getDocs,
+  collection,
+  onSnapshot,
+  addDoc,
+  serverTimestamp,
+  query,
+  where,
+  orderBy,
+  limit
+} from 'firebase/firestore';
+
+import { getApp } from 'firebase/app';
+
+import {
+  getStorage,
+  ref,
+  uploadBytes,
+  getDownloadURL
+} from 'firebase/storage';
+
+import { auth, db } from './firebase';
+
+
+// =====================================================
+// INTERFACES
+// =====================================================
+
+interface UserAccount {
+  uid: string;
+  fullName: string;
+  email: string;
+  role: string;
+  contactNumber: string;
+  admissionNumber: string;
+}
+
+interface Project {
+  id: string;
+  name: string;
+  description: string;
+  startDate: string;
+  deadline: string;
+  priority: string;
+  status: string;
+  createdBy: string;
+}
+
+interface TaskAttachment {
+  name: string;
+  url: string;
+  type: string;
+  size: number;
+  path: string;
+  uploadedBy: string;
+}
+
+interface ProjectTask {
+  id: string;
+  projectId: string;
+  groupName: string;
+  title: string;
+  description: string;
+  assignedToUid: string;
+  assignedToName: string;
+  priority: string;
+  status: 'To Do' | 'In Progress' | 'Done';
+  deadline: string;
+  createdBy: string;
+  attachments: TaskAttachment[];
+  createdAt?: any;
+  updatedAt?: any;
+}
+
+interface ChatMessage {
+  id: string;
+  groupName: string;
+  senderUid: string;
+  senderName: string;
+  senderRole: string;
+  text: string;
+  type: 'text' | 'file' | 'voice';
+  fileName?: string;
+  fileUrl?: string;
+  fileType?: string;
+  createdAt?: Date | null;
+}
+
+
+@Component({
+  selector: 'app-root',
+  standalone: true,
+  imports: [FormsModule],
+  templateUrl: './app.html',
+  styleUrl: './app.scss'
+})
+export class App implements OnDestroy {
+
+  private storage = getStorage(getApp());
+
+  constructor(
+    private zone: NgZone,
+    private cdr: ChangeDetectorRef,
+    private apiService: ApiService
+  ) {
+    this.loadSettings();
+    void this.initializeAuth();
+
+    if (typeof window !== 'undefined') {
+      this.checkBackendConnection();
+    }
+  }
+
+
+  // =====================================================
+  // FASTAPI BACKEND CONNECTION
+  // =====================================================
+
+  backendStatus: 'Checking' | 'Connected' | 'Offline' = 'Checking';
+
+  backendMessage = 'Checking backend connection...';
+
+  backendDetails: BackendHealth | null = null;
+
+  checkBackendConnection(): void {
+    this.backendStatus = 'Checking';
+    this.backendMessage = 'Connecting to FastAPI...';
+
+    this.apiService.checkBackend().subscribe({
+      next: (response: BackendHealth) => {
+        this.zone.run(() => {
+          this.backendStatus = 'Connected';
+
+          this.backendMessage =
+            response.message ?? 'FastAPI backend is responding.';
+
+          this.backendDetails = response;
+
+          console.log('FastAPI Connected:', response);
+
+          this.cdr.detectChanges();
+        });
+      },
+
+      error: (error: unknown) => {
+        this.zone.run(() => {
+          this.backendStatus = 'Offline';
+          this.backendMessage = 'Unable to connect to FastAPI.';
+          this.backendDetails = null;
+
+          console.error('FastAPI Connection Error:', error);
+
+          this.cdr.detectChanges();
+        });
+      }
+    });
+  }
+
+
+  // =====================================================
+  // FIREBASE LISTENERS
+  // =====================================================
+
+  private authListener?: () => void;
+  private projectListener?: () => void;
+  private taskListener?: () => void;
+  private userListener?: () => void;
+  private chatListener?: () => void;
+
+  private creatingProfile = false;
+  private profileLoadingUid = '';
+
+
+  // =====================================================
+  // SCREEN STATES
+  // =====================================================
+
+  selectedRole: string | null = null;
+
+  showLogin = false;
+  showDashboard = false;
+
+  showCreateProject = false;
+  showCreateTask = false;
+
+  authMode: 'register' | 'login' = 'register';
+
+  showPassword = false;
+
+  authError = '';
+  authSuccess = '';
+
+  loading = false;
+  uploadingTask = false;
+
+  currentUser: UserAccount | null = null;
+
+
+  // =====================================================
+  // NAVIGATION
+  // =====================================================
+
+  activePage = 'Overview';
+
+  readonly navigationItems = [
+    'Overview',
+    'Projects',
+    'My Groups',
+    'All Tasks',
+    'Team Directory',
+    'Communication',
+    'Reports & Analytics',
+    'Activity Log',
+    'Settings'
+  ];
+
+  setPage(page: string): void {
+    if (!this.navigationItems.includes(page)) {
+      return;
+    }
+
+    this.activePage = page;
+    this.authError = '';
+
+    if (page === 'Communication') {
+      if (
+        !this.selectedChatGroup &&
+        this.availableChatGroups.length
+      ) {
+        this.selectedChatGroup =
+          this.availableChatGroups[0];
+      }
+
+      this.loadChatMessages();
+    } else {
+      this.stopChatListener();
+    }
+
+    this.cdr.detectChanges();
+  }
+
+  get pageTitle(): string {
+    return this.activePage;
+  }
+
+  get pageDescription(): string {
+    const descriptions: Record<string, string> = {
+      'Overview': 'Your project workspace at a glance.',
+      'Projects': 'Manage and monitor your projects.',
+      'My Groups': 'View groups created through task assignments.',
+      'All Tasks': 'Track tasks and their current progress.',
+      'Team Directory': 'View your project team members.',
+      'Communication': 'Chat and share updates with your groups.',
+      'Reports & Analytics': 'Explore project progress and performance.',
+      'Activity Log': 'Review recent task activity.',
+      'Settings': 'Customize your workspace preferences.'
+    };
+
+    return descriptions[this.activePage] || '';
+  }
+
+
+  // =====================================================
+  // MAIN DATA
+  // =====================================================
+
+  projects: Project[] = [];
+  tasks: ProjectTask[] = [];
+  teamMembers: UserAccount[] = [];
+
+  selectedProjectId = '';
+
+  selectedFiles: File[] = [];
+
+  searchTerm = '';
+  selectedStatusFilter = 'All';
+
+
+  // =====================================================
+  // AUTH FORMS
+  // =====================================================
+
+  registerForm = {
+    fullName: '',
+    email: '',
+    password: '',
+    contactNumber: '',
+    admissionNumber: ''
+  };
+
+  loginForm = {
+    email: '',
+    password: ''
+  };
+
+
+  // =====================================================
+  // PROJECT AND TASK FORMS
+  // =====================================================
+
+  newProject = this.getEmptyProject();
+  newTask = this.getEmptyTask();
+
+
+  // =====================================================
+  // ROLE HELPERS
+  // =====================================================
+
+  get isManager(): boolean {
+    return this.currentUser?.role === 'Software Manager';
+  }
+
+  get isAdmin(): boolean {
+    return this.currentUser?.role === 'Admin';
+  }
+
+  get isMember(): boolean {
+    return this.currentUser?.role === 'Member';
+  }
+
+  get selectedProject(): Project | undefined {
+    return this.projects.find(
+      project => project.id === this.selectedProjectId
+    );
+  }
+
+  get selectedProjectTasks(): ProjectTask[] {
+    return this.tasks.filter(
+      task => task.projectId === this.selectedProjectId
+    );
+  }
+
+
+  // =====================================================
+  // GROUP MANAGEMENT
+  // =====================================================
+
+  get groups(): string[] {
+    return [
+      ...new Set(
+        this.tasks
+          .map(task => task.groupName?.trim())
+          .filter((name): name is string => !!name)
+      )
+    ].sort((a, b) => a.localeCompare(b));
+  }
+
+  get groupCount(): number {
+    return this.groups.length;
+  }
+
+  get myGroups(): string[] {
+    if (!this.isMember) {
+      return this.groups;
+    }
+
+    return [
+      ...new Set(
+        this.tasks
+          .filter(
+            task => task.assignedToUid === this.currentUser?.uid
+          )
+          .map(task => task.groupName)
+          .filter(Boolean)
+      )
+    ].sort((a, b) => a.localeCompare(b));
+  }
+
+  getTasksForGroup(groupName: string): ProjectTask[] {
+    return this.tasks.filter(
+      task => task.groupName === groupName
+    );
+  }
+
+  getMembersForGroup(groupName: string): string[] {
+    return [
+      ...new Set(
+        this.getTasksForGroup(groupName)
+          .map(task => task.assignedToName)
+          .filter(Boolean)
+      )
+    ];
+  }
+
+  getGroupCompletedCount(groupName: string): number {
+    return this.getTasksForGroup(groupName)
+      .filter(task => task.status === 'Done')
+      .length;
+  }
+
+  getGroupProgress(groupName: string): number {
+    const groupTasks = this.getTasksForGroup(groupName);
+
+    if (!groupTasks.length) {
+      return 0;
+    }
+
+    return Math.round(
+      this.getGroupCompletedCount(groupName) /
+      groupTasks.length * 100
+    );
+  }
+
+  getGroupTaskCount(groupName: string): number {
+    return this.getTasksForGroup(groupName).length;
+  }
+
+
+  // =====================================================
+  // TEAM DIRECTORY
+  // =====================================================
+
+  get directoryMembers(): UserAccount[] {
+    return this.teamMembers.filter(user =>
+      user.role === 'Member' &&
+      user.uid !== this.currentUser?.uid
+    );
+  }
+
+  get filteredTeamMembers(): UserAccount[] {
+    const search = this.searchTerm.trim().toLowerCase();
+
+    return this.directoryMembers.filter(user => {
+      const assignedTasks = this.tasks.filter(
+        task => task.assignedToUid === user.uid
+      );
+
+      const groupNames = assignedTasks
+        .map(task => task.groupName)
+        .join(' ');
+
+      const projectNames = assignedTasks
+        .map(task =>
+          this.projects.find(
+            project => project.id === task.projectId
+          )?.name || ''
+        )
+        .join(' ');
+
+      return (
+        !search ||
+        user.fullName.toLowerCase().includes(search) ||
+        groupNames.toLowerCase().includes(search) ||
+        projectNames.toLowerCase().includes(search)
+      );
+    });
+  }
+
+  get registeredMemberCount(): number {
+    return this.directoryMembers.length;
+  }
+
+  getMemberGroups(uid: string): string {
+    const names = [
+      ...new Set(
+        this.tasks
+          .filter(task => task.assignedToUid === uid)
+          .map(task => task.groupName)
+          .filter(Boolean)
+      )
+    ];
+
+    return names.join(', ') || 'Not assigned';
+  }
+
+  getMemberProjects(uid: string): string {
+    const names = [
+      ...new Set(
+        this.tasks
+          .filter(task => task.assignedToUid === uid)
+          .map(task =>
+            this.projects.find(
+              project => project.id === task.projectId
+            )?.name || ''
+          )
+          .filter(Boolean)
+      )
+    ];
+
+    return names.join(', ') || 'Not assigned';
+  }
+
+  getMemberTaskCount(uid: string): number {
+    return this.tasks.filter(
+      task => task.assignedToUid === uid
+    ).length;
+  }
+
+  getMemberCompletedCount(uid: string): number {
+    return this.tasks.filter(
+      task =>
+        task.assignedToUid === uid &&
+        task.status === 'Done'
+    ).length;
+  }
+
+  getMemberProgress(uid: string): number {
+    const total = this.getMemberTaskCount(uid);
+
+    return total
+      ? Math.round(
+          this.getMemberCompletedCount(uid) / total * 100
+        )
+      : 0;
+  }
+
+  getMemberAvailability(uid: string): string {
+    const memberTasks = this.tasks.filter(
+      task => task.assignedToUid === uid
+    );
+
+    if (!memberTasks.length) {
+      return 'Not Assigned';
+    }
+
+    return memberTasks.some(
+      task => task.status === 'In Progress'
+    )
+      ? 'Active'
+      : 'Available';
+  }
+
+
+  // =====================================================
+  // TASK FILTERING
+  // =====================================================
+
+  get filteredTasks(): ProjectTask[] {
+    const search = this.searchTerm.trim().toLowerCase();
+
+    return this.tasks.filter(task => {
+      const matchesSearch =
+        !search ||
+        task.title.toLowerCase().includes(search) ||
+        task.description.toLowerCase().includes(search) ||
+        task.groupName.toLowerCase().includes(search) ||
+        task.assignedToName.toLowerCase().includes(search);
+
+      const matchesStatus =
+        this.selectedStatusFilter === 'All' ||
+        task.status === this.selectedStatusFilter;
+
+      return matchesSearch && matchesStatus;
+    });
+  }
+
+  clearFilters(): void {
+    this.searchTerm = '';
+    this.selectedStatusFilter = 'All';
+  }
+
+
+  // =====================================================
+  // LIVE TASK STATISTICS
+  // =====================================================
+
+  get totalTasks(): number {
+    return this.tasks.length;
+  }
+
+  get completedTasks(): number {
+    return this.tasks.filter(
+      task => task.status === 'Done'
+    ).length;
+  }
+
+  get inProgressTasks(): number {
+    return this.tasks.filter(
+      task => task.status === 'In Progress'
+    ).length;
+  }
+
+  get todoTasks(): number {
+    return this.tasks.filter(
+      task => task.status === 'To Do'
+    ).length;
+  }
+
+  get overdueTasks(): number {
+    const today = this.getTodayString();
+
+    return this.tasks.filter(task =>
+      task.deadline &&
+      task.deadline < today &&
+      task.status !== 'Done'
+    ).length;
+  }
+
+  get completionPercentage(): number {
+    return this.totalTasks
+      ? Math.round(
+          this.completedTasks / this.totalTasks * 100
+        )
+      : 0;
+  }
+
+  get totalProjects(): number {
+    return this.projects.length;
+  }
+
+  get projectReport(): {
+    name: string;
+    total: number;
+    completed: number;
+    progress: number;
+  }[] {
+    return this.projects.map(project => {
+      const projectTasks = this.tasks.filter(
+        task => task.projectId === project.id
+      );
+
+      const completed = projectTasks.filter(
+        task => task.status === 'Done'
+      ).length;
+
+      return {
+        name: project.name,
+        total: projectTasks.length,
+        completed,
+        progress: projectTasks.length
+          ? Math.round(
+              completed / projectTasks.length * 100
+            )
+          : 0
+      };
+    });
+  }
+
+  getPriorityCount(priority: string): number {
+    return this.tasks.filter(
+      task => task.priority === priority
+    ).length;
+  }
+
+  get recentActivity(): ProjectTask[] {
+    return [...this.tasks]
+      .sort((a, b) => {
+        const getTime = (value: any): number => {
+          if (!value) {
+            return 0;
+          }
+
+          if (typeof value.toMillis === 'function') {
+            return value.toMillis();
+          }
+
+          const parsed = new Date(value).getTime();
+
+          return Number.isNaN(parsed) ? 0 : parsed;
+        };
+
+        const dateA =
+          getTime(a.updatedAt) || getTime(a.createdAt);
+
+        const dateB =
+          getTime(b.updatedAt) || getTime(b.createdAt);
+
+        return dateB - dateA;
+      })
+      .slice(0, 10);
+  }
+
+  get todayTasks(): ProjectTask[] {
+    const today = this.getTodayString();
+
+    return this.tasks.filter(
+      task => task.deadline === today
+    );
+  }
+
+  get upcomingTasks(): ProjectTask[] {
+    const today = this.getTodayString();
+
+    return this.tasks
+      .filter(task =>
+        task.deadline &&
+        task.deadline >= today &&
+        task.status !== 'Done'
+      )
+      .sort((a, b) =>
+        a.deadline.localeCompare(b.deadline)
+      )
+      .slice(0, 5);
+  }
+
+
+  // =====================================================
+  // ANALYTICS CHART VALUES
+  // =====================================================
+
+  get taskDonutStyle(): string {
+    if (!this.totalTasks) {
+      return 'conic-gradient(#334155 0% 100%)';
+    }
+
+    const done =
+      this.completedTasks / this.totalTasks * 100;
+
+    const progress =
+      this.inProgressTasks / this.totalTasks * 100;
+
+    const todo =
+      this.todoTasks / this.totalTasks * 100;
+
+    return `conic-gradient(
+      #22c55e 0% ${done}%,
+      #facc15 ${done}% ${done + progress}%,
+      #ef4444 ${done + progress}% ${done + progress + todo}%
+    )`;
+  }
+
+  get priorityTotal(): number {
+    return this.totalTasks || 1;
+  }
+
+  get highPriorityPercent(): number {
+    return this.getPriorityCount('High') /
+      this.priorityTotal * 100;
+  }
+
+  get mediumPriorityPercent(): number {
+    return this.getPriorityCount('Medium') /
+      this.priorityTotal * 100;
+  }
+
+  get lowPriorityPercent(): number {
+    return this.getPriorityCount('Low') /
+      this.priorityTotal * 100;
+  }
+
+
+  // =====================================================
+  // SETTINGS
+  // =====================================================
+
+  theme: 'dark' | 'light' = 'dark';
+
+  compactLayout = false;
+
+  desktopNotifications = true;
+  soundNotifications = false;
+  emailNotifications = false;
+
+  dateFormat = 'DD/MM/YYYY';
+  language = 'English';
+
+  private loadSettings(): void {
+    if (typeof localStorage === 'undefined') {
+      return;
+    }
+
+    try {
+      const saved = localStorage.getItem(
+        'softwareManagerSettings'
+      );
+
+      if (saved) {
+        const settings = JSON.parse(saved);
+
+        this.theme =
+          settings.theme === 'light' ? 'light' : 'dark';
+
+        this.compactLayout =
+          !!settings.compactLayout;
+
+        this.desktopNotifications =
+          settings.desktopNotifications ?? true;
+
+        this.soundNotifications =
+          !!settings.soundNotifications;
+
+        this.emailNotifications =
+          !!settings.emailNotifications;
+
+        this.dateFormat =
+          settings.dateFormat || 'DD/MM/YYYY';
+
+        this.language =
+          settings.language || 'English';
+      }
+    } catch (error) {
+      console.warn('Could not load saved settings.', error);
+    }
+
+    this.applyTheme();
+  }
+
+  saveSettings(): void {
+    const settings = {
+      theme: this.theme,
+      compactLayout: this.compactLayout,
+      desktopNotifications: this.desktopNotifications,
+      soundNotifications: this.soundNotifications,
+      emailNotifications: this.emailNotifications,
+      dateFormat: this.dateFormat,
+      language: this.language
+    };
+
+    try {
+      localStorage.setItem(
+        'softwareManagerSettings',
+        JSON.stringify(settings)
+      );
+    } catch (error) {
+      console.warn('Could not save settings.', error);
+    }
+
+    this.applyTheme();
+  }
+
+  setTheme(theme: 'dark' | 'light'): void {
+    this.theme = theme;
+    this.saveSettings();
+  }
+
+  private applyTheme(): void {
+    if (typeof document === 'undefined') {
+      return;
+    }
+
+    document.documentElement.setAttribute(
+      'data-theme',
+      this.theme
+    );
+
+    document.documentElement.setAttribute(
+      'data-density',
+      this.compactLayout ? 'compact' : 'comfortable'
+    );
+
+    document.body.classList.toggle(
+      'compact-layout',
+      this.compactLayout
+    );
+  }
+
+  async requestDesktopNotificationPermission(): Promise<void> {
+    if (
+      typeof window === 'undefined' ||
+      !('Notification' in window)
+    ) {
+      this.chatError =
+        'Browser notifications are not supported.';
+      return;
+    }
+
+    try {
+      const permission =
+        await Notification.requestPermission();
+
+      this.desktopNotifications =
+        permission === 'granted';
+
+      this.saveSettings();
+    } catch (error) {
+      console.error(
+        'Notification permission error:',
+        error
+      );
+    }
+  }
+
+
+  // =====================================================
+  // COMMUNICATION CENTER
+  // =====================================================
+
+  selectedChatGroup = '';
+
+  chatMessages: ChatMessage[] = [];
+
+  chatText = '';
+
+  chatLoading = false;
+  chatError = '';
+
+  chatSelectedFile: File | null = null;
+
+  voiceRecorder?: MediaRecorder;
+
+  voiceChunks: BlobPart[] = [];
+
+  voiceBlob: Blob | null = null;
+
+  isRecordingVoice = false;
+
+  voicePreviewUrl = '';
+
+  get availableChatGroups(): string[] {
+    return this.myGroups;
+  }
+
+  selectChatGroup(groupName: string): void {
+    if (
+      !this.availableChatGroups.includes(groupName)
+    ) {
+      return;
+    }
+
+    this.selectedChatGroup = groupName;
+    this.chatError = '';
+
+    if (this.activePage === 'Communication') {
+      this.loadChatMessages();
+    }
+  }
+
+  private safeStorageName(value: string): string {
+    return value
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]/g, '_')
+      .slice(0, 80) || 'group';
+  }
+
+  private stopChatListener(): void {
+    this.chatListener?.();
+    this.chatListener = undefined;
+
+    this.chatMessages = [];
+    this.chatLoading = false;
+  }
+
+  private loadChatMessages(): void {
+    this.stopChatListener();
+
+    if (
+      !this.currentUser ||
+      !this.selectedChatGroup ||
+      this.activePage !== 'Communication'
+    ) {
+      return;
+    }
+
+    if (
+      !this.availableChatGroups.includes(
+        this.selectedChatGroup
+      )
+    ) {
+      this.selectedChatGroup = '';
+      return;
+    }
+
+    this.chatLoading = true;
+    this.chatError = '';
+
+    const messagesRef = collection(db, 'messages');
+
+    const messagesQuery = query(
+      messagesRef,
+      where('groupName', '==', this.selectedChatGroup),
+      orderBy('createdAt', 'asc'),
+      limit(150)
+    );
+
+    this.chatListener = onSnapshot(
+      messagesQuery,
+      snapshot => {
+        this.zone.run(() => {
+          this.chatMessages = snapshot.docs.map(item => {
+            const data = item.data();
+
+            return {
+              id: item.id,
+              groupName: data['groupName'] || '',
+              senderUid: data['senderUid'] || '',
+              senderName: data['senderName'] || '',
+              senderRole: data['senderRole'] || '',
+              text: data['text'] || '',
+              type: data['type'] || 'text',
+              fileName: data['fileName'] || '',
+              fileUrl: data['fileUrl'] || '',
+              fileType: data['fileType'] || '',
+              createdAt:
+                data['createdAt']?.toDate?.() || null
+            } as ChatMessage;
+          });
+
+          this.chatLoading = false;
+          this.cdr.detectChanges();
+        });
+      },
+      error => {
+        console.error('Chat listener error:', error);
+
+        this.zone.run(() => {
+          this.chatError =
+            'Unable to load messages. Check Firestore permissions and indexes.';
+
+          this.chatLoading = false;
+          this.cdr.detectChanges();
+        });
+      }
+    );
+  }
+
+  async sendChatMessage(): Promise<void> {
+    if (
+      !this.currentUser ||
+      !this.selectedChatGroup
+    ) {
+      return;
+    }
+
+    if (
+      !this.availableChatGroups.includes(
+        this.selectedChatGroup
+      )
+    ) {
+      this.chatError =
+        'You do not have access to this group.';
+      return;
+    }
+
+    const message = this.chatText.trim();
+
+    if (!message) {
+      return;
+    }
+
+    try {
+      await addDoc(collection(db, 'messages'), {
+        groupName: this.selectedChatGroup,
+        senderUid: this.currentUser.uid,
+        senderName: this.currentUser.fullName,
+        senderRole: this.currentUser.role,
+        text: message,
+        type: 'text',
+        createdAt: serverTimestamp()
+      });
+
+      this.chatText = '';
+      this.chatError = '';
+    } catch (error) {
+      console.error('Send message error:', error);
+      this.chatError = 'Message could not be sent.';
+    }
+  }
+
+  onChatFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+
+    const file = input.files?.[0] || null;
+
+    if (!file) {
+      this.chatSelectedFile = null;
+      return;
+    }
+
+    if (file.size > 100 * 1024 * 1024) {
+      this.chatError =
+        'File must be smaller than 100 MB.';
+
+      this.chatSelectedFile = null;
+      input.value = '';
+      return;
+    }
+
+    this.chatSelectedFile = file;
+    this.chatError = '';
+  }
+
+  async sendChatFile(): Promise<void> {
+    if (
+      !this.currentUser ||
+      !this.selectedChatGroup ||
+      !this.chatSelectedFile
+    ) {
+      return;
+    }
+
+    if (
+      !this.availableChatGroups.includes(
+        this.selectedChatGroup
+      )
+    ) {
+      this.chatError =
+        'You do not have access to this group.';
+      return;
+    }
+
+    const file = this.chatSelectedFile;
+
+    if (file.size > 100 * 1024 * 1024) {
+      this.chatError =
+        'File must be smaller than 100 MB.';
+      return;
+    }
+
+    try {
+      const safeGroup = this.safeStorageName(
+        this.selectedChatGroup
+      );
+
+      const safeName = file.name.replace(
+        /[^a-zA-Z0-9._-]/g,
+        '_'
+      );
+
+      const path =
+        `chat-files/${safeGroup}/${Date.now()}_${safeName}`;
+
+      const storageRef = ref(this.storage, path);
+
+      await uploadBytes(storageRef, file, {
+        contentType:
+          file.type || 'application/octet-stream'
+      });
+
+      const url = await getDownloadURL(storageRef);
+
+      await addDoc(collection(db, 'messages'), {
+        groupName: this.selectedChatGroup,
+        senderUid: this.currentUser.uid,
+        senderName: this.currentUser.fullName,
+        senderRole: this.currentUser.role,
+        text: '',
+        type: 'file',
+        fileName: file.name,
+        fileUrl: url,
+        fileType: file.type,
+        createdAt: serverTimestamp()
+      });
+
+      this.chatSelectedFile = null;
+      this.chatError = '';
+    } catch (error) {
+      console.error('Chat file upload error:', error);
+      this.chatError = 'Unable to share this file.';
+    }
+  }
+
+  async startVoiceRecording(): Promise<void> {
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === 'undefined'
+    ) {
+      this.chatError =
+        'Voice recording is not supported by this browser.';
+      return;
+    }
+
+    if (!this.currentUser || !this.selectedChatGroup) {
+      this.chatError = 'Select a group first.';
+      return;
+    }
+
+    if (
+      !this.availableChatGroups.includes(
+        this.selectedChatGroup
+      )
+    ) {
+      this.chatError =
+        'You do not have access to this group.';
+      return;
+    }
+
+    try {
+      const stream =
+        await navigator.mediaDevices.getUserMedia({
+          audio: true
+        });
+
+      this.voiceChunks = [];
+      this.voiceBlob = null;
+      this.clearVoicePreview();
+
+      const mimeType =
+        MediaRecorder.isTypeSupported('audio/webm')
+          ? 'audio/webm'
+          : '';
+
+      this.voiceRecorder = mimeType
+        ? new MediaRecorder(stream, { mimeType })
+        : new MediaRecorder(stream);
+
+      this.voiceRecorder.ondataavailable = event => {
+        if (event.data.size > 0) {
+          this.voiceChunks.push(event.data);
+        }
+      };
+
+      this.voiceRecorder.onstop = () => {
+        const recordingType =
+          this.voiceRecorder?.mimeType || 'audio/webm';
+
+        this.voiceBlob = new Blob(
+          this.voiceChunks,
+          { type: recordingType }
+        );
+
+        this.voicePreviewUrl =
+          URL.createObjectURL(this.voiceBlob);
+
+        stream.getTracks().forEach(
+          track => track.stop()
+        );
+
+        this.zone.run(() => {
+          this.isRecordingVoice = false;
+          this.cdr.detectChanges();
+        });
+      };
+
+      this.voiceRecorder.start();
+
+      this.isRecordingVoice = true;
+      this.chatError = '';
+    } catch (error) {
+      console.error('Microphone error:', error);
+
+      this.chatError =
+        'Microphone permission was denied or is unavailable.';
+    }
+  }
+
+  stopVoiceRecording(): void {
+    if (
+      this.voiceRecorder &&
+      this.voiceRecorder.state !== 'inactive'
+    ) {
+      this.voiceRecorder.stop();
+    }
+
+    this.isRecordingVoice = false;
+  }
+
+  async sendVoiceMessage(): Promise<void> {
+    if (
+      !this.currentUser ||
+      !this.selectedChatGroup ||
+      !this.voiceBlob
+    ) {
+      return;
+    }
+
+    if (
+      !this.availableChatGroups.includes(
+        this.selectedChatGroup
+      )
+    ) {
+      this.chatError =
+        'You do not have access to this group.';
+      return;
+    }
+
+    try {
+      const safeGroup = this.safeStorageName(
+        this.selectedChatGroup
+      );
+
+      const extension =
+        this.voiceBlob.type.includes('ogg')
+          ? 'ogg'
+          : 'webm';
+
+      const path =
+        `chat-voice/${safeGroup}/${Date.now()}_voice.${extension}`;
+
+      const storageRef = ref(this.storage, path);
+
+      await uploadBytes(storageRef, this.voiceBlob, {
+        contentType:
+          this.voiceBlob.type || 'audio/webm'
+      });
+
+      const url = await getDownloadURL(storageRef);
+
+      await addDoc(collection(db, 'messages'), {
+        groupName: this.selectedChatGroup,
+        senderUid: this.currentUser.uid,
+        senderName: this.currentUser.fullName,
+        senderRole: this.currentUser.role,
+        text: 'Voice message',
+        type: 'voice',
+        fileName: 'Voice message',
+        fileUrl: url,
+        fileType: this.voiceBlob.type,
+        createdAt: serverTimestamp()
+      });
+
+      this.clearVoicePreview();
+      this.chatError = '';
+    } catch (error) {
+      console.error('Voice upload error:', error);
+      this.chatError = 'Unable to send voice message.';
+    }
+  }
+
+  clearVoicePreview(): void {
+    if (this.voicePreviewUrl) {
+      URL.revokeObjectURL(this.voicePreviewUrl);
+    }
+
+    this.voicePreviewUrl = '';
+    this.voiceBlob = null;
+    this.voiceChunks = [];
+  }
+
+  isOwnMessage(message: ChatMessage): boolean {
+    return message.senderUid === this.currentUser?.uid;
+  }
+
+
+  // =====================================================
+  // FIREBASE AUTH INITIALIZATION
+  // =====================================================
+
+  private async initializeAuth(): Promise<void> {
+    try {
+      await setPersistence(
+        auth,
+        browserLocalPersistence
+      );
+
+      this.authListener = onAuthStateChanged(
+        auth,
+        user => {
+          if (user && !this.creatingProfile) {
+            if (this.profileLoadingUid !== user.uid) {
+              void this.loadUserProfile(user);
+            }
+          } else if (!user) {
+            this.profileLoadingUid = '';
+
+            this.stopDataListeners();
+            this.stopChatListener();
+
+            this.zone.run(() => {
+              this.currentUser = null;
+
+              this.projects = [];
+              this.tasks = [];
+              this.teamMembers = [];
+
+              this.selectedProjectId = '';
+              this.selectedChatGroup = '';
+
+              this.showDashboard = false;
+              this.loading = false;
+
+              this.activePage = 'Overview';
+
+              this.cdr.detectChanges();
+            });
+          }
+        }
+      );
+    } catch (error) {
+      console.error(
+        'Firebase initialization error:',
+        error
+      );
+    }
+  }
+
+
+  // =====================================================
+  // LOAD USER PROFILE
+  // =====================================================
+
+  private async loadUserProfile(user: User): Promise<void> {
+    if (this.profileLoadingUid === user.uid) {
+      return;
+    }
+
+    this.profileLoadingUid = user.uid;
+
+    try {
+      const snapshot = await getDoc(
+        doc(db, 'users', user.uid)
+      );
+
+      if (!snapshot.exists()) {
+        this.profileLoadingUid = '';
+        await signOut(auth);
+        return;
+      }
+
+      const data = snapshot.data();
+
+      const account: UserAccount = {
+        uid: user.uid,
+        fullName: data['fullName'] || '',
+        email: data['email'] || user.email || '',
+        role: data['role'] || 'Member',
+        contactNumber: data['contactNumber'] || '',
+        admissionNumber: data['admissionNumber'] || ''
+      };
+
+      this.zone.run(() => {
+        this.currentUser = account;
+
+        this.selectedRole = account.role;
+
+        this.showLogin = false;
+        this.showDashboard = true;
+
+        this.loading = false;
+        this.activePage = 'Overview';
+
+        this.startDataListeners();
+
+        this.cdr.detectChanges();
+      });
+    } catch (error) {
+      console.error('Profile loading error:', error);
+
+      this.profileLoadingUid = '';
+
+      this.zone.run(() => {
+        this.authError =
+          'Unable to load your profile.';
+
+        this.loading = false;
+
+        this.cdr.detectChanges();
+      });
+    }
+  }
+
+
+  // =====================================================
+  // LOAD PROJECTS FROM FASTAPI
+  // =====================================================
+
+  private async loadProjectsFromApi(): Promise<void> {
+    if (!this.currentUser) {
+      return;
+    }
+
+    try {
+      const response = await this.apiService.get<{
+        status: string;
+        projects: Project[];
+      }>('/api/projects/');
+
+      this.zone.run(() => {
+        this.projects = response.projects || [];
+
+        if (
+          !this.selectedProjectId ||
+          !this.projects.some(
+            project => project.id === this.selectedProjectId
+          )
+        ) {
+          this.selectedProjectId =
+            this.projects[0]?.id || '';
+        }
+
+        this.cdr.detectChanges();
+      });
+    } catch (error) {
+      console.error(
+        'FastAPI project loading error:',
+        error
+      );
+
+      this.zone.run(() => {
+        this.authError =
+          'Unable to load projects from the backend.';
+
+        this.cdr.detectChanges();
+      });
+    }
+  }
+
+
+  // =====================================================
+  // LOAD TASKS FROM FASTAPI
+  // =====================================================
+
+  private async loadTasksFromApi(): Promise<void> {
+    if (!this.currentUser) {
+      return;
+    }
+
+    try {
+      const response = await this.apiService.get<{
+        status: string;
+        tasks: ProjectTask[];
+      }>('/api/tasks/');
+
+      this.zone.run(() => {
+        this.tasks = (response.tasks || []).map(task => ({
+          ...task,
+          attachments: task.attachments || [],
+          createdAt: task.createdAt
+            ? new Date(task.createdAt)
+            : null,
+          updatedAt: task.updatedAt
+            ? new Date(task.updatedAt)
+            : null
+        }));
+
+        if (
+          this.selectedChatGroup &&
+          !this.availableChatGroups.includes(
+            this.selectedChatGroup
+          )
+        ) {
+          this.selectedChatGroup = '';
+          this.stopChatListener();
+        }
+
+        if (
+          this.activePage === 'Communication' &&
+          !this.selectedChatGroup &&
+          this.availableChatGroups.length
+        ) {
+          this.selectedChatGroup =
+            this.availableChatGroups[0];
+
+          this.loadChatMessages();
+        }
+
+        this.cdr.detectChanges();
+      });
+    } catch (error) {
+      console.error(
+        'FastAPI task loading error:',
+        error
+      );
+
+      this.zone.run(() => {
+        this.authError =
+          'Unable to load tasks from the backend.';
+
+        this.cdr.detectChanges();
+      });
+    }
+  }
+
+
+  // =====================================================
+  // REAL-TIME DATA LISTENERS
+  // =====================================================
+
+  private startDataListeners(): void {
+    this.stopDataListeners();
+
+    if (!this.currentUser) {
+      return;
+    }
+
+    // PROJECTS - FASTAPI
+
+    void this.loadProjectsFromApi();
+
+    // TASKS - FASTAPI
+
+    void this.loadTasksFromApi();
+
+    // TEAM MEMBERS - FIRESTORE
+
+    if (this.isManager || this.isAdmin) {
+      this.userListener = onSnapshot(
+        collection(db, 'users'),
+        snapshot => {
+          this.zone.run(() => {
+            this.teamMembers = snapshot.docs.map(item => {
+              const data = item.data();
+
+              return {
+                uid: item.id,
+                fullName: data['fullName'] || '',
+                email: data['email'] || '',
+                role: data['role'] || 'Member',
+                contactNumber: data['contactNumber'] || '',
+                admissionNumber: data['admissionNumber'] || ''
+              };
+            });
+
+            this.cdr.detectChanges();
+          });
+        },
+        error => {
+          console.error(
+            'Users listener error:',
+            error
+          );
+        }
+      );
+    } else {
+      this.teamMembers = [];
+    }
+  }
+
+  private stopDataListeners(): void {
+    this.projectListener?.();
+    this.taskListener?.();
+    this.userListener?.();
+
+    this.projectListener = undefined;
+    this.taskListener = undefined;
+    this.userListener = undefined;
+  }
+
+
+  // =====================================================
+  // ROLE SELECTION
+  // =====================================================
+
+  selectRole(role: string): void {
+    this.selectedRole = role;
+
+    this.showLogin = false;
+    this.showDashboard = false;
+
+    this.authMode =
+      role === 'Member' ? 'register' : 'login';
+
+    this.resetAuthForms();
+  }
+
+  continueToLogin(): void {
+    if (!this.selectedRole) {
+      return;
+    }
+
+    this.showDashboard = false;
+    this.showLogin = true;
+
+    this.authMode =
+      this.selectedRole === 'Member'
+        ? 'register'
+        : 'login';
+
+    this.resetAuthForms();
+  }
+
+  switchAuthMode(mode: 'register' | 'login'): void {
+    if (
+      mode === 'register' &&
+      this.selectedRole !== 'Member'
+    ) {
+      this.authError =
+        'Only Member accounts can self-register.';
+      return;
+    }
+
+    this.authMode = mode;
+
+    this.authError = '';
+    this.authSuccess = '';
+
+    this.showPassword = false;
+
+    this.resetAuthForms();
+  }
+
+
+  // =====================================================
+  // REGISTER MEMBER
+  // =====================================================
+
+  async registerAccount(): Promise<void> {
+    this.authError = '';
+    this.authSuccess = '';
+
+    if (this.loading) {
+      return;
+    }
+
+    if (this.selectedRole !== 'Member') {
+      this.authError =
+        'Only Member accounts can self-register.';
+      return;
+    }
+
+    const name =
+      this.registerForm.fullName.trim();
+
+    const email =
+      this.registerForm.email.trim().toLowerCase();
+
+    const password =
+      this.registerForm.password;
+
+    const contact =
+      this.registerForm.contactNumber.trim();
+
+    const admission =
+      this.registerForm.admissionNumber.trim();
+
+    if (
+      !name ||
+      !email ||
+      !password ||
+      !contact ||
+      !admission
+    ) {
+      this.authError =
+        'Please fill in all required fields.';
+      return;
+    }
+
+    if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    ) {
+      this.authError =
+        'Please enter a valid email address.';
+      return;
+    }
+
+    if (password.length < 8) {
+      this.authError =
+        'Password must contain at least 8 characters.';
+      return;
+    }
+
+    if (!/^[0-9]{10}$/.test(contact)) {
+      this.authError =
+        'Enter a valid 10-digit contact number.';
+      return;
+    }
+
+    this.loading = true;
+    this.cdr.detectChanges();
+
+    try {
+      this.creatingProfile = true;
+
+      const credential =
+        await createUserWithEmailAndPassword(
+          auth,
+          email,
+          password
+        );
+
+      await setDoc(
+        doc(db, 'users', credential.user.uid),
+        {
+          fullName: name,
+          email,
+          role: 'Member',
+          contactNumber: contact,
+          admissionNumber: admission,
+          createdAt: serverTimestamp()
+        }
+      );
+
+      this.creatingProfile = false;
+
+      await this.loadUserProfile(credential.user);
+
+      this.resetRegisterForm();
+    } catch (error: any) {
+      console.error('Registration error:', error);
+
+      this.creatingProfile = false;
+      this.profileLoadingUid = '';
+
+      let message =
+        'Registration failed. Please try again.';
+
+      if (
+        error.code === 'auth/email-already-in-use'
+      ) {
+        message =
+          'This email is already registered. Please log in.';
+      } else if (
+        error.code === 'auth/weak-password'
+      ) {
+        message =
+          'Please choose a stronger password.';
+      } else if (
+        error.code?.includes('permission-denied')
+      ) {
+        message =
+          'Firestore permission denied. Check your database rules.';
+      } else {
+        message = error.message || message;
+      }
+
+      this.zone.run(() => {
+        this.authError = message;
+        this.loading = false;
+        this.cdr.detectChanges();
+      });
+    }
+  }
+
+
+  // =====================================================
+  // LOGIN
+  // =====================================================
+
+  async loginAccount(): Promise<void> {
+    this.authError = '';
+    this.authSuccess = '';
+
+    if (this.loading) {
+      return;
+    }
+
+    const email =
+      this.loginForm.email.trim().toLowerCase();
+
+    const password =
+      this.loginForm.password;
+
+    if (!email || !password || !this.selectedRole) {
+      this.authError =
+        'Please enter your email and password.';
+      return;
+    }
+
+    this.loading = true;
+    this.cdr.detectChanges();
+
+    try {
+      const credential =
+        await signInWithEmailAndPassword(
+          auth,
+          email,
+          password
+        );
+
+      const snapshot = await getDoc(
+        doc(db, 'users', credential.user.uid)
+      );
+
+      if (!snapshot.exists()) {
+        await signOut(auth);
+
+        throw new Error(
+          'User profile not found.'
+        );
+      }
+
+      if (
+        snapshot.data()['role'] !== this.selectedRole
+      ) {
+        await signOut(auth);
+
+        throw new Error(
+          'Please select the correct role for this account.'
+        );
+      }
+
+      this.profileLoadingUid = '';
+
+      await this.loadUserProfile(credential.user);
+    } catch (error: any) {
+      this.zone.run(() => {
+        this.authError =
+          error.code === 'auth/invalid-credential'
+            ? 'Incorrect email or password.'
+            : error.message || 'Login failed.';
+
+        this.loading = false;
+
+        this.cdr.detectChanges();
+      });
+    }
+  }
+
+  togglePassword(): void {
+    this.showPassword = !this.showPassword;
+  }
+
+  async logout(): Promise<void> {
+    try {
+      this.stopDataListeners();
+      this.stopChatListener();
+
+      if (
+        this.voiceRecorder &&
+        this.voiceRecorder.state !== 'inactive'
+      ) {
+        this.voiceRecorder.stop();
+      }
+
+      this.clearVoicePreview();
+
+      await signOut(auth);
+
+      this.zone.run(() => {
+        this.currentUser = null;
+
+        this.projects = [];
+        this.tasks = [];
+        this.teamMembers = [];
+
+        this.selectedProjectId = '';
+        this.selectedChatGroup = '';
+
+        this.showDashboard = false;
+        this.showLogin = false;
+
+        this.selectedRole = null;
+
+        this.activePage = 'Overview';
+
+        this.resetAuthForms();
+
+        this.cdr.detectChanges();
+      });
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
+  }
+
+  backToRoles(): void {
+    this.showLogin = false;
+    this.showDashboard = false;
+
+    this.selectedRole = null;
+
+    this.resetAuthForms();
+  }
+
+  resetRegisterForm(): void {
+    this.registerForm = {
+      fullName: '',
+      email: '',
+      password: '',
+      contactNumber: '',
+      admissionNumber: ''
+    };
+  }
+
+  resetAuthForms(): void {
+    this.authError = '';
+    this.authSuccess = '';
+
+    this.showPassword = false;
+
+    this.resetRegisterForm();
+
+    this.loginForm = {
+      email: '',
+      password: ''
+    };
+  }
+
+
+  // =====================================================
+  // PROJECT MANAGEMENT - FASTAPI
+  // =====================================================
+
+  openCreateProject(): void {
+    if (!this.isManager) {
+      return;
+    }
+
+    this.newProject = this.getEmptyProject();
+
+    this.authError = '';
+
+    this.showCreateProject = true;
+  }
+
+  closeCreateProject(): void {
+    this.showCreateProject = false;
+  }
+
+  async createProject(): Promise<void> {
+    if (!this.isManager || !this.currentUser) {
+      return;
+    }
+
+    if (!this.newProject.name.trim()) {
+      this.authError = 'Enter a project name.';
+      return;
+    }
+
+    try {
+      await this.apiService.post(
+        '/api/projects/',
+        {
+          name: this.newProject.name.trim(),
+          description: this.newProject.description.trim(),
+          startDate: this.newProject.startDate,
+          deadline: this.newProject.deadline,
+          priority: this.newProject.priority,
+          status: this.newProject.status
+        }
+      );
+
+      await this.loadProjectsFromApi();
+
+      this.showCreateProject = false;
+
+      this.newProject = this.getEmptyProject();
+
+      this.authError = '';
+    } catch (error) {
+      console.error(
+        'Project creation error:',
+        error
+      );
+
+      this.authError =
+        'Unable to create project through the backend.';
+    }
+
+    this.cdr.detectChanges();
+  }
+
+  selectProject(projectId: string): void {
+    this.selectedProjectId = projectId;
+  }
+
+  async deleteProject(projectId: string): Promise<void> {
+    if (!this.isManager) {
+      return;
+    }
+
+    try {
+      await this.apiService.delete(
+        `/api/projects/${projectId}`
+      );
+
+      await this.loadProjectsFromApi();
+
+      if (this.selectedProjectId === projectId) {
+        this.selectedProjectId = '';
+      }
+
+      this.authError = '';
+    } catch (error) {
+      console.error(
+        'Delete project error:',
+        error
+      );
+
+      this.authError =
+        'Unable to delete project through the backend.';
+    }
+
+    this.cdr.detectChanges();
+  }
+
+
+  // =====================================================
+  // TASK MANAGEMENT - FASTAPI
+  // =====================================================
+
+  openCreateTask(): void {
+    if (
+      !this.isManager ||
+      !this.selectedProjectId
+    ) {
+      return;
+    }
+
+    this.newTask = this.getEmptyTask();
+
+    this.selectedFiles = [];
+
+    this.authError = '';
+
+    this.showCreateTask = true;
+  }
+
+  closeCreateTask(): void {
+    if (this.uploadingTask) {
+      return;
+    }
+
+    this.showCreateTask = false;
+
+    this.selectedFiles = [];
+  }
+
+  onFilesSelected(event: Event): void {
+    const input =
+      event.target as HTMLInputElement;
+
+    if (!input.files) {
+      return;
+    }
+
+    const newFiles = Array.from(input.files);
+
+    const maxSize = 100 * 1024 * 1024;
+
+    for (const file of newFiles) {
+      if (file.size > maxSize) {
+        this.authError =
+          `${file.name} is larger than 100 MB.`;
+
+        input.value = '';
+        return;
+      }
+    }
+
+    this.selectedFiles = [
+      ...this.selectedFiles,
+      ...newFiles
+    ];
+
+    this.authError = '';
+
+    input.value = '';
+  }
+
+  removeSelectedFile(index: number): void {
+    this.selectedFiles.splice(index, 1);
+
+    this.selectedFiles = [
+      ...this.selectedFiles
+    ];
+  }
+
+  async createTask(): Promise<void> {
+    if (
+      !this.isManager ||
+      !this.currentUser ||
+      this.uploadingTask
+    ) {
+      return;
+    }
+
+    this.authError = '';
+
+    if (!this.selectedProjectId) {
+      this.authError =
+        'Select a project first.';
+      return;
+    }
+
+    const groupName =
+      this.newTask.groupName.trim();
+
+    const title =
+      this.newTask.title.trim();
+
+    const memberName =
+      this.newTask.assignedToName.trim();
+
+    if (!groupName || !title || !memberName) {
+      this.authError =
+        'Enter the group name, task title and assigned member.';
+      return;
+    }
+
+    if (this.selectedFiles.length > 0) {
+      this.authError =
+        'File attachments are temporarily unavailable. Remove the selected files and create the task without attachments.';
+      return;
+    }
+
+    this.uploadingTask = true;
+
+    this.cdr.detectChanges();
+
+    try {
+      const memberQuery = query(
+        collection(db, 'users'),
+        where('fullName', '==', memberName)
+      );
+
+      const results = await getDocs(memberQuery);
+
+      const matching = results.docs.filter(
+        item => item.data()['role'] === 'Member'
+      );
+
+      if (matching.length === 0) {
+        throw new Error(
+          'No registered Member found with that exact name.'
+        );
+      }
+
+      if (matching.length > 1) {
+        throw new Error(
+          'More than one Member has this name. Use a unique full name.'
+        );
+      }
+
+      const member = matching[0];
+
+      await this.apiService.post(
+        '/api/tasks/',
+        {
+          projectId: this.selectedProjectId,
+          groupName,
+          title,
+          description: this.newTask.description.trim(),
+          assignedToUid: member.id,
+          assignedToName:
+            member.data()['fullName'] || memberName,
+          priority: this.newTask.priority,
+          status: 'To Do',
+          deadline: this.newTask.deadline,
+          attachments: []
+        }
+      );
+
+      await this.loadTasksFromApi();
+
+      this.showCreateTask = false;
+
+      this.newTask = this.getEmptyTask();
+
+      this.selectedFiles = [];
+
+      this.authError = '';
+    } catch (error: any) {
+      console.error(
+        'Task creation error:',
+        error
+      );
+
+      this.authError =
+        error.message || 'Unable to create task.';
+    } finally {
+      this.uploadingTask = false;
+
+      this.cdr.detectChanges();
+    }
+  }
+
+
+  // =====================================================
+  // TASK STATUS - FASTAPI
+  // =====================================================
+
+  tasksForStatus(
+    status: 'To Do' | 'In Progress' | 'Done'
+  ): ProjectTask[] {
+    return this.selectedProjectTasks.filter(
+      task => task.status === status
+    );
+  }
+
+  canUpdateTask(task: ProjectTask): boolean {
+    if (this.isManager) {
+      return true;
+    }
+
+    return !!(
+      this.isMember &&
+      this.currentUser &&
+      task.assignedToUid === this.currentUser.uid
+    );
+  }
+
+  async changeTaskStatus(
+    task: ProjectTask,
+    status: 'To Do' | 'In Progress' | 'Done'
+  ): Promise<void> {
+    if (!this.canUpdateTask(task)) {
+      return;
+    }
+
+    try {
+      await this.apiService.put(
+        `/api/tasks/${task.id}`,
+        { status }
+      );
+
+      await this.loadTasksFromApi();
+
+      this.authError = '';
+    } catch (error) {
+      console.error(
+        'Task status update error:',
+        error
+      );
+
+      this.authError =
+        'Unable to update task status through the backend.';
+    }
+
+    this.cdr.detectChanges();
+  }
+
+
+  // =====================================================
+  // DISPLAY HELPERS
+  // =====================================================
+
+  getInitials(name: string): string {
+    return (name || 'User')
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map(word => word[0].toUpperCase())
+      .join('');
+  }
+
+  projectProgress(projectId: string): number {
+    const projectTasks = this.tasks.filter(
+      task => task.projectId === projectId
+    );
+
+    if (!projectTasks.length) {
+      return 0;
+    }
+
+    const done = projectTasks.filter(
+      task => task.status === 'Done'
+    ).length;
+
+    return Math.round(
+      done / projectTasks.length * 100
+    );
+  }
+
+  formatFileSize(bytes: number): string {
+    if (bytes < 1024) {
+      return `${bytes} B`;
+    }
+
+    if (bytes < 1024 * 1024) {
+      return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  formatDate(dateValue: string): string {
+    if (!dateValue) {
+      return 'Not set';
+    }
+
+    const parts = dateValue.split('-');
+
+    if (parts.length !== 3) {
+      return dateValue;
+    }
+
+    const [year, month, day] = parts;
+
+    if (this.dateFormat === 'MM/DD/YYYY') {
+      return `${month}/${day}/${year}`;
+    }
+
+    if (this.dateFormat === 'YYYY-MM-DD') {
+      return `${year}-${month}-${day}`;
+    }
+
+    return `${day}/${month}/${year}`;
+  }
+
+  formatMessageTime(
+    date: Date | null | undefined
+  ): string {
+    if (!date) {
+      return 'Sending...';
+    }
+
+    return date.toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+
+  isImage(attachment: TaskAttachment): boolean {
+    return attachment.type.startsWith('image/');
+  }
+
+  isVideo(attachment: TaskAttachment): boolean {
+    return attachment.type.startsWith('video/');
+  }
+
+  getTodayString(): string {
+    const now = new Date();
+
+    const year = now.getFullYear();
+
+    const month = String(
+      now.getMonth() + 1
+    ).padStart(2, '0');
+
+    const day = String(
+      now.getDate()
+    ).padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
+  }
+
+
+  // =====================================================
+  // EMPTY FORMS
+  // =====================================================
+
+  private getEmptyProject() {
+    return {
+      name: '',
+      description: '',
+      startDate: '',
+      deadline: '',
+      priority: 'Medium',
+      status: 'Planning'
+    };
+  }
+
+  private getEmptyTask() {
+    return {
+      groupName: '',
+      title: '',
+      description: '',
+      assignedToName: '',
+      priority: 'Medium',
+      deadline: ''
+    };
+  }
+
+
+  // =====================================================
+  // CLEANUP
+  // =====================================================
+
+  ngOnDestroy(): void {
+    this.authListener?.();
+
+    this.stopDataListeners();
+    this.stopChatListener();
+
+    if (
+      this.voiceRecorder &&
+      this.voiceRecorder.state !== 'inactive'
+    ) {
+      this.voiceRecorder.stop();
+    }
+
+    this.clearVoicePreview();
+  }
+}
