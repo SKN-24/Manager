@@ -24,7 +24,7 @@ export interface BackendHealth {
 })
 export class ApiService {
 
-  private readonly baseUrl = 'http://127.0.0.1:8000';
+  private readonly baseUrl = 'https://manager-1-nhyh.onrender.com';
 
   constructor(
     private http: HttpClient
