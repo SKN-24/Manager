@@ -66,3 +66,73 @@ h1, h2, h3, h4 {
 input, textarea, select {
   color-scheme: dark;
 }
+
+/* =====================================
+   PEACOCK FEATHER WINTER THEME
+===================================== */
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  background-color: #f5fbe9;
+  background-image: url('/assets/peacock-feather-bg.png');
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* =====================================
+   FALLING SNOW ANIMATION
+===================================== */
+
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  inset: -200px 0 0;
+  pointer-events: none;
+  z-index: 9999;
+  background-repeat: repeat;
+}
+
+body::before {
+  opacity: 0.65;
+  background-image:
+    radial-gradient(3px 3px at 30px 40px, #ffffff 98%, transparent),
+    radial-gradient(2px 2px at 100px 120px, #ffffff 98%, transparent),
+    radial-gradient(3px 3px at 180px 80px, #e8ffff 98%, transparent),
+    radial-gradient(2px 2px at 240px 180px, #ffffff 98%, transparent);
+  background-size: 280px 280px;
+  animation: snow-fall 12s linear infinite;
+}
+
+body::after {
+  opacity: 0.4;
+  background-image:
+    radial-gradient(4px 4px at 50px 90px, #ffffff 98%, transparent),
+    radial-gradient(2px 2px at 160px 30px, #e5ffff 98%, transparent),
+    radial-gradient(3px 3px at 220px 150px, #ffffff 98%, transparent);
+  background-size: 360px 360px;
+  animation: snow-fall 20s linear infinite;
+}
+
+@keyframes snow-fall {
+  from {
+    transform: translate3d(0, -100px, 0);
+  }
+
+  to {
+    transform: translate3d(35px, 100vh, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after {
+    animation: none;
+  }
+}

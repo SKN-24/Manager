@@ -86,11 +86,15 @@
         </div>
 
         <div class="auth-heading">
-          <h1>{{ authMode === 'register' ? 'Create your account' : 'Welcome back' }}</h1>
+          <h1>
+            {{ authMode === 'register' ? 'Create your account' : 'Welcome back' }}
+          </h1>
           <p>
             {{
               authMode === 'register'
-                ? 'Register as a team member to get started.'
+                ? (selectedRole === 'Member'
+                    ? 'Register as a team member to get started.'
+                    : 'Enter your invitation code to create your account.')
                 : 'Sign in to access your workspace.'
             }}
           </p>
@@ -107,81 +111,127 @@
           <div class="alert alert-success">{{ authSuccess }}</div>
         }
 
-        @if (authMode === 'register' && selectedRole === 'Member') {
+        @if (authMode === 'register') {
           <form class="auth-form" (ngSubmit)="registerAccount()">
             <label>Full name</label>
-            <input type="text" name="registerName"
+            <input
+              type="text"
+              name="registerName"
               [(ngModel)]="registerForm.fullName"
-              placeholder="Enter your full name" required />
+              placeholder="Enter your full name"
+              required
+            />
 
             <label>Email address</label>
-            <input type="email" name="registerEmail"
+            <input
+              type="email"
+              name="registerEmail"
               [(ngModel)]="registerForm.email"
-              placeholder="Enter your email" required />
+              placeholder="Enter your email"
+              required
+            />
 
             <label>Password</label>
             <div class="password-field">
-              <input [type]="showPassword ? 'text' : 'password'"
+              <input
+                [type]="showPassword ? 'text' : 'password'"
                 name="registerPassword"
                 [(ngModel)]="registerForm.password"
-                placeholder="Minimum 8 characters" required />
+                placeholder="Minimum 8 characters"
+                required
+              />
               <button type="button" (click)="togglePassword()">
                 {{ showPassword ? 'Hide' : 'Show' }}
               </button>
             </div>
 
             <label>Contact number</label>
-            <input type="tel" name="registerContact"
+            <input
+              type="tel"
+              name="registerContact"
               [(ngModel)]="registerForm.contactNumber"
               placeholder="10-digit contact number"
-              maxlength="10" required />
+              maxlength="10"
+              required
+            />
 
             <label>College admission number</label>
-            <input type="text" name="registerAdmission"
+            <input
+              type="text"
+              name="registerAdmission"
               [(ngModel)]="registerForm.admissionNumber"
-              placeholder="Enter your admission number" required />
+              placeholder="Enter your admission number"
+              required
+            />
 
-            <button type="submit" class="primary-button auth-submit"
-              [disabled]="loading">
+            @if (selectedRole === 'Software Manager' || selectedRole === 'Admin') {
+              <label for="invitationCode">Invitation Code</label>
+              <input
+                id="invitationCode"
+                type="text"
+                name="invitationCode"
+                [(ngModel)]="registerForm.invitationCode"
+                placeholder="Enter your invitation code"
+                required
+              />
+            }
+
+            <button
+              type="submit"
+              class="primary-button auth-submit"
+              [disabled]="loading"
+            >
               {{ loading ? 'Creating account...' : 'Create Account →' }}
             </button>
           </form>
         } @else {
           <form class="auth-form" (ngSubmit)="loginAccount()">
             <label>Email address</label>
-            <input type="email" name="loginEmail"
+            <input
+              type="email"
+              name="loginEmail"
               [(ngModel)]="loginForm.email"
-              placeholder="Enter your email" required />
+              placeholder="Enter your email"
+              required
+            />
 
             <label>Password</label>
             <div class="password-field">
-              <input [type]="showPassword ? 'text' : 'password'"
+              <input
+                [type]="showPassword ? 'text' : 'password'"
                 name="loginPassword"
                 [(ngModel)]="loginForm.password"
-                placeholder="Enter your password" required />
+                placeholder="Enter your password"
+                required
+              />
               <button type="button" (click)="togglePassword()">
                 {{ showPassword ? 'Hide' : 'Show' }}
               </button>
             </div>
 
-            <button type="submit" class="primary-button auth-submit"
-              [disabled]="loading">
+            <button
+              type="submit"
+              class="primary-button auth-submit"
+              [disabled]="loading"
+            >
               {{ loading ? 'Signing in...' : 'Sign In →' }}
             </button>
           </form>
         }
 
-        @if (selectedRole === 'Member') {
-          <div class="auth-switch">
-            @if (authMode === 'register') {
-              Already registered?
-              <button type="button" (click)="switchAuthMode('login')">Sign in</button>
-            } @else {
-              New member?
-              <button type="button" (click)="switchAuthMode('register')">Create account</button>
-            }
-          </div>
-        }
+        <div class="auth-switch">
+          @if (authMode === 'register') {
+            Already registered?
+            <button type="button" (click)="switchAuthMode('login')">
+              Sign in
+            </button>
+          } @else {
+            New here?
+            <button type="button" (click)="switchAuthMode('register')">
+              Create account
+            </button>
+          }
+        </div>
 
         <p class="auth-security-note">
           Your workspace access depends on your assigned role.

@@ -10,6 +10,7 @@ from firebase_config import db
 from projects import router as projects_router
 from tasks import router as tasks_router
 from users import router as users_router
+from auth import router as auth_router
 
 
 # ==========================================
@@ -63,6 +64,7 @@ app.add_middleware(
 # REGISTER API ROUTERS
 # ==========================================
 
+app.include_router(auth_router)
 app.include_router(projects_router)
 app.include_router(tasks_router)
 app.include_router(users_router)
@@ -88,7 +90,6 @@ def home():
 @app.get("/api/health")
 def health_check():
     try:
-        # Test an actual Firestore read.
         db.collection("users").limit(1).get()
 
         return {

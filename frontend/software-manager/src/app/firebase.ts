@@ -14,15 +14,14 @@ import { getStorage } from 'firebase/storage';
 // =====================================================
 
 const firebaseConfig = {
-  apiKey: 'PASTE_YOUR_EXISTING_FIREBASE_API_KEY',
-  authDomain: 'software-manager-f5820.firebaseapp.com',
-  projectId: 'software-manager-f5820',
-  storageBucket: 'software-manager-f5820.firebasestorage.app',
-  messagingSenderId: '435899454047',
-  appId: '1:435899454047:web:ace88f7540b100249481ea',
-  measurementId: 'G-J9ZYMBVYRT'
+  apiKey: "AIzaSyA32736fFbEJrQdJYogdJATaUxdQr_pobk",
+  authDomain: "software-manager-f5820.firebaseapp.com",
+  projectId: "software-manager-f5820",
+  storageBucket: "software-manager-f5820.firebasestorage.app",
+  messagingSenderId: "435899454047",
+  appId: "1:435899454047:web:ace88f7540b100249481ea",
+  measurementId: "G-J9ZYMBVYRT"
 };
-
 // =====================================================
 // INITIALIZE FIREBASE
 // =====================================================

@@ -18,6 +18,7 @@ import {
   onAuthStateChanged,
   setPersistence,
   browserLocalPersistence,
+  deleteUser,
   User
 } from 'firebase/auth';
 
@@ -307,13 +308,13 @@ export class App implements OnDestroy {
   // =====================================================
 
   registerForm = {
-    fullName: '',
-    email: '',
-    password: '',
-    contactNumber: '',
-    admissionNumber: ''
-  };
-
+  fullName: '',
+  email: '',
+  password: '',
+  contactNumber: '',
+  admissionNumber: '',
+  invitationCode: ''
+};
   loginForm = {
     email: '',
     password: ''
@@ -1627,53 +1628,46 @@ export class App implements OnDestroy {
   // ROLE SELECTION
   // =====================================================
 
-  selectRole(role: string): void {
-    this.selectedRole = role;
-
-    this.showLogin = false;
-    this.showDashboard = false;
-
-    this.authMode =
-      role === 'Member' ? 'register' : 'login';
-
-    this.resetAuthForms();
+selectRole(role: string): void {
+  if (
+    !['Software Manager', 'Admin', 'Member'].includes(role)
+  ) {
+    return;
   }
 
-  continueToLogin(): void {
-    if (!this.selectedRole) {
-      return;
-    }
+  this.selectedRole = role;
 
-    this.showDashboard = false;
-    this.showLogin = true;
+  this.showLogin = false;
+  this.showDashboard = false;
 
-    this.authMode =
-      this.selectedRole === 'Member'
-        ? 'register'
-        : 'login';
+  this.authMode = 'register';
 
-    this.resetAuthForms();
+  this.resetAuthForms();
+}
+
+continueToLogin(): void {
+  if (!this.selectedRole) {
+    return;
   }
 
-  switchAuthMode(mode: 'register' | 'login'): void {
-    if (
-      mode === 'register' &&
-      this.selectedRole !== 'Member'
-    ) {
-      this.authError =
-        'Only Member accounts can self-register.';
-      return;
-    }
+  this.showDashboard = false;
+  this.showLogin = true;
 
-    this.authMode = mode;
+  this.authMode = 'register';
 
-    this.authError = '';
-    this.authSuccess = '';
+  this.resetAuthForms();
+}
 
-    this.showPassword = false;
+switchAuthMode(mode: 'register' | 'login'): void {
+  this.authMode = mode;
 
-    this.resetAuthForms();
-  }
+  this.authError = '';
+  this.authSuccess = '';
+
+  this.showPassword = false;
+
+  this.resetAuthForms();
+}
 
 
   // =====================================================
@@ -1681,132 +1675,128 @@ export class App implements OnDestroy {
   // =====================================================
 
   async registerAccount(): Promise<void> {
-    this.authError = '';
-    this.authSuccess = '';
+  this.authError = '';
+  this.authSuccess = '';
 
-    if (this.loading) {
-      return;
-    }
-
-    if (this.selectedRole !== 'Member') {
-      this.authError =
-        'Only Member accounts can self-register.';
-      return;
-    }
-
-    const name =
-      this.registerForm.fullName.trim();
-
-    const email =
-      this.registerForm.email.trim().toLowerCase();
-
-    const password =
-      this.registerForm.password;
-
-    const contact =
-      this.registerForm.contactNumber.trim();
-
-    const admission =
-      this.registerForm.admissionNumber.trim();
-
-    if (
-      !name ||
-      !email ||
-      !password ||
-      !contact ||
-      !admission
-    ) {
-      this.authError =
-        'Please fill in all required fields.';
-      return;
-    }
-
-    if (
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-    ) {
-      this.authError =
-        'Please enter a valid email address.';
-      return;
-    }
-
-    if (password.length < 8) {
-      this.authError =
-        'Password must contain at least 8 characters.';
-      return;
-    }
-
-    if (!/^[0-9]{10}$/.test(contact)) {
-      this.authError =
-        'Enter a valid 10-digit contact number.';
-      return;
-    }
-
-    this.loading = true;
-    this.cdr.detectChanges();
-
-    try {
-      this.creatingProfile = true;
-
-      const credential =
-        await createUserWithEmailAndPassword(
-          auth,
-          email,
-          password
-        );
-
-      await setDoc(
-        doc(db, 'users', credential.user.uid),
-        {
-          fullName: name,
-          email,
-          role: 'Member',
-          contactNumber: contact,
-          admissionNumber: admission,
-          createdAt: serverTimestamp()
-        }
-      );
-
-      this.creatingProfile = false;
-
-      await this.loadUserProfile(credential.user);
-
-      this.resetRegisterForm();
-    } catch (error: any) {
-      console.error('Registration error:', error);
-
-      this.creatingProfile = false;
-      this.profileLoadingUid = '';
-
-      let message =
-        'Registration failed. Please try again.';
-
-      if (
-        error.code === 'auth/email-already-in-use'
-      ) {
-        message =
-          'This email is already registered. Please log in.';
-      } else if (
-        error.code === 'auth/weak-password'
-      ) {
-        message =
-          'Please choose a stronger password.';
-      } else if (
-        error.code?.includes('permission-denied')
-      ) {
-        message =
-          'Firestore permission denied. Check your database rules.';
-      } else {
-        message = error.message || message;
-      }
-
-      this.zone.run(() => {
-        this.authError = message;
-        this.loading = false;
-        this.cdr.detectChanges();
-      });
-    }
+  if (this.loading) {
+    return;
   }
 
+  if (
+    !this.selectedRole ||
+    !['Software Manager', 'Admin', 'Member'].includes(this.selectedRole)
+  ) {
+    this.authError = 'Please select a valid role.';
+    return;
+  }
+
+  const name = this.registerForm.fullName.trim();
+  const email = this.registerForm.email.trim().toLowerCase();
+  const password = this.registerForm.password;
+  const contact = this.registerForm.contactNumber.trim();
+  const admission = this.registerForm.admissionNumber.trim();
+  const invitationCode = this.registerForm.invitationCode.trim();
+
+  if (!name || !email || !password || !contact || !admission) {
+    this.authError = 'Please fill in all required fields.';
+    return;
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    this.authError = 'Please enter a valid email address.';
+    return;
+  }
+
+  if (password.length < 8) {
+    this.authError = 'Password must contain at least 8 characters.';
+    return;
+  }
+
+  if (!/^[0-9]{10}$/.test(contact)) {
+    this.authError = 'Enter a valid 10-digit contact number.';
+    return;
+  }
+
+  if (
+    (this.selectedRole === 'Software Manager' ||
+      this.selectedRole === 'Admin') &&
+    !invitationCode
+  ) {
+    this.authError = 'An invitation code is required for this role.';
+    return;
+  }
+
+  this.loading = true;
+  this.creatingProfile = true;
+  this.cdr.detectChanges();
+
+  let createdUser: User | null = null;
+
+  try {
+    const credential = await createUserWithEmailAndPassword(
+      auth,
+      email,
+      password
+    );
+
+    createdUser = credential.user;
+
+    await this.apiService.post('/api/auth/register', {
+      fullName: name,
+      contactNumber: contact,
+      admissionNumber: admission,
+      selectedRole: this.selectedRole,
+      invitationCode: invitationCode || null
+    });
+
+    this.creatingProfile = false;
+    this.profileLoadingUid = '';
+
+    await this.loadUserProfile(credential.user);
+
+    this.resetRegisterForm();
+
+  } catch (error: any) {
+    console.error('Registration error:', error);
+
+    this.creatingProfile = false;
+    this.profileLoadingUid = '';
+
+    if (
+      createdUser &&
+      auth.currentUser?.uid === createdUser.uid
+    ) {
+      try {
+        await deleteUser(createdUser);
+      } catch (cleanupError) {
+        console.error(
+          'Could not remove incomplete account:',
+          cleanupError
+        );
+
+        await signOut(auth).catch(() => undefined);
+      }
+    }
+
+    let message = 'Registration failed. Please try again.';
+
+    if (error.code === 'auth/email-already-in-use') {
+      message = 'This email is already registered. Please log in.';
+    } else if (error.code === 'auth/weak-password') {
+      message = 'Please choose a stronger password.';
+    } else if (error.error?.detail) {
+      message = error.error.detail;
+    } else if (error.message) {
+      message = error.message;
+    }
+
+    this.zone.run(() => {
+      this.authError = message;
+      this.loading = false;
+      this.cdr.detectChanges();
+    });
+  }
+}
 
   // =====================================================
   // LOGIN
@@ -1938,14 +1928,15 @@ export class App implements OnDestroy {
   }
 
   resetRegisterForm(): void {
-    this.registerForm = {
-      fullName: '',
-      email: '',
-      password: '',
-      contactNumber: '',
-      admissionNumber: ''
-    };
-  }
+  this.registerForm = {
+    fullName: '',
+    email: '',
+    password: '',
+    contactNumber: '',
+    admissionNumber: '',
+    invitationCode: ''
+  };
+}
 
   resetAuthForms(): void {
     this.authError = '';
