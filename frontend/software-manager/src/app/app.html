@@ -788,14 +788,26 @@
               <div class="directory-grid">
                 @for (member of filteredTeamMembers; track member.uid) {
                   <article class="directory-card">
-                    <div class="directory-card-top">
-                      <div class="directory-avatar">{{ getInitials(member.fullName) }}</div>
-                      <span class="availability-badge"
-                        [class.available]="getMemberAvailability(member.uid) === 'Available'"
-                        [class.active]="getMemberAvailability(member.uid) === 'Active'">
-                        {{ getMemberAvailability(member.uid) }}
-                      </span>
-                    </div>
+                    
+<div class="directory-card-top">
+  <div class="directory-avatar">{{ getInitials(member.fullName) }}</div>
+
+  <div class="directory-card-actions">
+    <span class="availability-badge"
+      [class.available]="getMemberAvailability(member.uid) === 'Available'"
+      [class.active]="getMemberAvailability(member.uid) === 'Active'">
+      {{ getMemberAvailability(member.uid) }}
+    </span>
+
+    <button
+      class="danger-icon-button"
+      title="Delete Member"
+      (click)="deleteMember(member)">
+      <i class="fas fa-trash"></i>
+    </button>
+  </div>
+</div>
+
                     <h3>{{ member.fullName }}</h3>
                     <p class="directory-role">Team Member</p>
                     <div class="directory-info">
@@ -844,97 +856,106 @@
         </span>
       </div>
 
-      <div class="allocation-table-shell">
+     
+<div class="allocation-table-shell">
+  <div class="allocation-table-scroll">
+    <table class="allocation-table">
+      <thead>
+        <tr>
+          <th>Member Name</th>
+          <th>GRP No.</th>
+          <th>Allocated Group</th>
+          <th>Allocated Project</th>
+          <th>Allocated Task</th>
+          <th>Completion</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+
+      <tbody>
         @if (allocationRows.length > 0) {
-          <div class="allocation-table-scroll">
-            <table class="allocation-table">
-              <thead>
-                <tr>
-                  <th>Member Name</th>
-                  <th>GRP No.</th>
-                  <th>Allocated Group</th>
-                  <th>Allocated Project</th>
-                  <th>Allocated Task</th>
-                  <th>Completion</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
+          @for (row of allocationRows; track row.taskId) {
+            <tr>
+              <td>
+                <div class="allocation-member">
+                  <span class="allocation-avatar">
+                    {{ row.memberName.charAt(0).toUpperCase() }}
+                  </span>
+                  <strong>{{ row.memberName }}</strong>
+                </div>
+              </td>
 
-              <tbody>
-                @for (row of allocationRows; track row.taskId) {
-                  <tr>
-                    <td>
-                      <div class="allocation-member">
-                        <span class="allocation-avatar">
-                          {{ row.memberName.charAt(0).toUpperCase() }}
-                        </span>
-                        <strong>{{ row.memberName }}</strong>
-                      </div>
-                    </td>
+              <td>
+                <span class="allocation-group-number">
+                  {{ row.groupNo }}
+                </span>
+              </td>
 
-                    <td>
-                      <span class="allocation-group-number">
-                        {{ row.groupNo }}
-                      </span>
-                    </td>
+              <td>{{ row.groupName }}</td>
+              <td>{{ row.projectName }}</td>
 
-                    <td>{{ row.groupName }}</td>
+              <td>
+                <div class="allocation-task">
+                  <strong>{{ row.taskName }}</strong>
+                  <span
+                    class="task-status"
+                    [class.status-done]="row.status === 'Done'"
+                    [class.status-progress]="row.status === 'In Progress'"
+                    [class.status-todo]="row.status === 'To Do'">
+                    {{ row.status }}
+                  </span>
+                </div>
+              </td>
 
-                    <td>{{ row.projectName }}</td>
+              <td>
+                <div class="allocation-progress">
+                  <div class="allocation-progress-top">
+                    <span>{{ row.status }}</span>
+                    <strong>{{ row.progress }}%</strong>
+                  </div>
 
-                    <td>
-                      <div class="allocation-task">
-                        <strong>{{ row.taskName }}</strong>
+                  <div class="allocation-progress-track">
+                    <div
+                      class="allocation-progress-fill"
+                      [class.fill-done]="row.status === 'Done'"
+                      [class.fill-progress]="row.status === 'In Progress'"
+                      [class.fill-todo]="row.status === 'To Do'"
+                      [style.width.%]="row.progress">
+                    </div>
+                  </div>
+                </div>
+              </td>
 
-                        <span
-                          class="task-status"
-                          [class.status-done]="row.status === 'Done'"
-                          [class.status-progress]="row.status === 'In Progress'"
-                          [class.status-todo]="row.status === 'To Do'">
-                          {{ row.status }}
-                        </span>
-                      </div>
-                    </td>
-
-                    <td>
-                      <div class="allocation-progress">
-                        <div class="allocation-progress-top">
-                          <span>{{ row.status }}</span>
-                          <strong>{{ row.progress }}%</strong>
-                        </div>
-
-                        <div class="allocation-progress-track">
-                          <div
-                            class="allocation-progress-fill"
-                            [class.fill-done]="row.status === 'Done'"
-                            [class.fill-progress]="row.status === 'In Progress'"
-                            [class.fill-todo]="row.status === 'To Do'"
-                            [style.width.%]="row.progress">
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-  <button
-    class="danger-icon-button"
-    title="Delete Member"
-    (click)="deleteMember(row)"
-  >
-    <i class="fas fa-trash"></i>
-  </button>
-</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
+              <td>
+                <button
+                  class="danger-icon-button"
+                  title="Delete Member"
+                  (click)="deleteMember(row)">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </td>
+            </tr>
+          }
         } @else {
-          <div class="allocation-empty">
-            No member task allocations available yet.
-          </div>
+          <tr>
+  <td colspan="7">
+    <div class="allocation-empty-box">
+      <i class="fas fa-users"></i>
+      <h3>No Allocations Yet</h3>
+      <p>
+        Member task allocations will appear here once tasks are assigned.
+      </p>
+    </div>
+  </td>
+</tr>
         }
-      </div>
-    } @else {
+      </tbody>
+    </table>
+  </div>
+</div>
+
+
+      } @else {
       <div class="allocation-empty">
         You do not have permission to view member allocations.
       </div>

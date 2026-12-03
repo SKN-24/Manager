@@ -136,7 +136,7 @@ def complete_registration(
 @router.delete("/members/{uid}")
 async def delete_member(
     uid: str,
-    current_user: dict = Depends(require_roles(["Software Manager", "Admin"]))
+   current_user: dict = Depends(require_roles("Software Manager", "Admin"))
 ):
     try:
         auth.delete_user(uid)

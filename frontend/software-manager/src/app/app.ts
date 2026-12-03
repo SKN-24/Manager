@@ -2533,7 +2533,7 @@ async deleteMember(row: any): Promise<void> {
 
   try {
     await this.apiService.delete(
-      `/api/members/${encodeURIComponent(row.uid)}`
+      `/api/auth/members/${encodeURIComponent(row.uid)}`
     );
 
     this.authError = '';

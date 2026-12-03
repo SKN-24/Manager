@@ -2798,53 +2798,62 @@ button:disabled {
 
 @media (max-width: 650px) {
   .sidebar {
-    position: fixed;
-    top: auto;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    flex-direction: row;
-    width: 100%;
-    height: 65px;
-    padding: 7px;
-    border-top: 1px solid var(--border);
-    border-right: 0;
-    background: rgba(12, 17, 31, .97);
-  }
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  right: auto;
 
+  flex-direction: column;
+  width: 220px;
+  height: 100vh;
+
+  padding: 20px 12px;
+
+  border-top: 0;
+  border-right: 1px solid var(--border);
+
+  background: rgba(12, 17, 31, .97);
+  z-index: 1000;
+}
   .light-theme .sidebar {
     background: rgba(255, 255, 255, .97);
   }
 
-  .brand,
-  .sidebar-profile,
-  .sidebar-bottom {
-    display: none;
-  }
-
+.brand,
+.sidebar-profile,
+.sidebar-bottom {
+  display: flex;
+}
   .sidebar-nav {
-    flex: 1;
-    flex-direction: row;
-    justify-content: space-around;
-    gap: 3px;
-    overflow-x: auto;
-  }
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 8px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
 
-  .nav-item {
-    display: flex;
-    flex: 0 0 46px;
-    min-height: 45px;
-    justify-content: center;
-    padding: 0;
-  }
+ .nav-item {
+  display: flex;
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 45px;
+  justify-content: flex-start;
+  align-items: center;
+  padding: 0 12px;
+  gap: 12px;
+}
 
   .nav-item > span:not(.nav-icon) {
-    display: none;
-  }
-
+  display: inline;
+  font-size: 13px;
+}
   .dashboard-main {
-    padding: 20px 14px 90px;
-  }
+  margin-left: 220px;
+  padding: 20px 14px 40px;
+  width: calc(100% - 220px);
+}
 
   .dashboard-header {
     align-items: flex-start;
@@ -4687,4 +4696,130 @@ button:disabled {
 
 .danger-icon-button i {
   font-size: 14px;
+}
+.allocation-table-shell {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.allocation-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.allocation-empty {
+  padding: 24px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  background: var(--surface);
+}
+.allocation-empty-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+
+  padding: 35px 20px;
+  margin: 12px;
+
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  border-radius: 16px;
+
+  background: linear-gradient(
+    135deg,
+    rgba(139, 92, 246, 0.08),
+    rgba(45, 226, 181, 0.05)
+  );
+
+  box-shadow:
+    0 0 15px rgba(139, 92, 246, 0.12),
+    inset 0 0 15px rgba(45, 226, 181, 0.04);
+
+  animation: allocationGlow 3s ease-in-out infinite alternate;
+}
+
+.allocation-empty-box i {
+  font-size: 35px;
+  color: #8b5cf6;
+  margin-bottom: 14px;
+
+  text-shadow: 0 0 15px rgba(139, 92, 246, 0.6);
+}
+
+.allocation-empty-box h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.allocation-empty-box p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+@keyframes allocationGlow {
+  from {
+    box-shadow:
+      0 0 12px rgba(139, 92, 246, 0.12),
+      inset 0 0 12px rgba(45, 226, 181, 0.03);
+  }
+
+  to {
+    box-shadow:
+      0 0 25px rgba(139, 92, 246, 0.28),
+      inset 0 0 18px rgba(45, 226, 181, 0.08);
+  }
+}
+.allocation-header {
+  padding: 22px 24px;
+  margin-bottom: 20px;
+
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  border-radius: 16px;
+
+  box-shadow:
+    0 0 18px rgba(139, 92, 246, 0.18),
+    0 0 30px rgba(45, 226, 181, 0.08);
+
+  backdrop-filter: blur(12px);
+}
+
+.allocation-header h2 {
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+.allocation-header p {
+  color: #cbd5e1;
+  font-size: 14px;
+}
+
+.allocation-count {
+  display: inline-flex;
+  padding: 8px 14px;
+  margin-top: 12px;
+
+  color: #a78bfa;
+  background: rgba(139, 92, 246, 0.12);
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  border-radius: 10px;
+
+  font-weight: 700;
+}
+.directory-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
