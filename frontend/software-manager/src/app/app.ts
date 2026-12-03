@@ -1060,6 +1060,7 @@ get allocationRows(): {
   taskName: string;
   status: ProjectTask['status'];
   progress: number;
+  uid: string;
 }[] {
   return this.tasks
     .filter(task => !!task.assignedToUid)
@@ -1073,11 +1074,14 @@ get allocationRows(): {
         task.status === 'In Progress' ? 50 : 0;
 
       return {
-        taskId: task.id,
-        memberName:
-          task.assignedToName ||
-          member?.fullName ||
-          'Unknown Member',
+       taskId: task.id,
+
+uid: task.assignedToUid || '',
+
+memberName:
+  task.assignedToName ||
+  member?.fullName ||
+  'Unknown Member',
 
         groupNo: this.extractGroupNumber(task.groupName),
 
@@ -2509,6 +2513,43 @@ alert(error.error?.detail || JSON.stringify(error.error));
 
     this.cdr.detectChanges();
   }
+  
+  // =====================================================
+// MEMBER MANAGEMENT - DELETE MEMBER
+// =====================================================
+
+async deleteMember(row: any): Promise<void> {
+  if (!this.isManager && !this.isAdmin) {
+    return;
+  }
+
+  const confirmed = window.confirm(
+    `Are you sure you want to delete member "${row.memberName}"? This action cannot be undone.`
+  );
+
+  if (!confirmed) {
+    return;
+  }
+
+  try {
+    await this.apiService.delete(
+      `/api/members/${encodeURIComponent(row.uid)}`
+    );
+
+    this.authError = '';
+await this.loadTasksFromApi();
+
+    await this.loadTasksFromApi();
+
+  } catch (error) {
+    console.error('Delete member error:', error);
+
+    this.authError =
+      'Unable to delete member through the backend.';
+  }
+
+  this.cdr.detectChanges();
+}
 
  // =====================================================
   // GROUP MANAGEMENT - DELETE GROUP

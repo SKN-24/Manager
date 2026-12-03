@@ -4665,3 +4665,26 @@ button:disabled {
   border-radius: inherit;
   background: linear-gradient(90deg, #8b5cf6, #2de2b5);
 }
+.danger-icon-button {
+  background: #fee2e2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.danger-icon-button:hover {
+  background: #dc2626;
+  color: #ffffff;
+  transform: scale(1.05);
+}
+
+.danger-icon-button i {
+  font-size: 14px;
+}

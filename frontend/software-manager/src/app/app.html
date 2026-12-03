@@ -856,6 +856,7 @@
                   <th>Allocated Project</th>
                   <th>Allocated Task</th>
                   <th>Completion</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
 
@@ -913,6 +914,15 @@
                         </div>
                       </div>
                     </td>
+                    <td>
+  <button
+    class="danger-icon-button"
+    title="Delete Member"
+    (click)="deleteMember(row)"
+  >
+    <i class="fas fa-trash"></i>
+  </button>
+</td>
                   </tr>
                 }
               </tbody>
