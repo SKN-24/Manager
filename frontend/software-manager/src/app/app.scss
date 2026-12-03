@@ -2,9 +2,9 @@
 :host {
   display: block;
   min-height: 100vh;
-  color: #f1f5f9;
+  color: #0d0d0e;
 
-  --bg: #080b16;
+  --bg: #e5e6ec;
   --surface: #101627;
   --surface-2: #151e32;
   --surface-3: #1b2740;
@@ -44,16 +44,13 @@ button:disabled {
 .dashboard-shell {
   display: flex;
   min-height: 100vh;
-  background:
-    radial-gradient(ellipse at 75% 0%, rgba(124, 58, 237, .11), transparent 35%),
-    radial-gradient(ellipse at 5% 80%, rgba(16, 185, 129, .07), transparent 30%),
-    var(--bg);
+  background: transparent !important;
   color: var(--text);
   transition: background .3s ease, color .3s ease;
 }
 
 .dashboard-shell.light-theme {
-  --bg: #f4f6fc;
+  --bg: #e5e5ee;
   --surface: #ffffff;
   --surface-2: #f7f8fd;
   --surface-3: #edf0f8;
@@ -62,10 +59,7 @@ button:disabled {
   --text: #172033;
   --shadow: 0 15px 40px rgba(30, 41, 59, .08);
 
-  background:
-    radial-gradient(ellipse at 75% 0%, rgba(167, 139, 250, .12), transparent 35%),
-    radial-gradient(ellipse at 5% 80%, rgba(45, 226, 181, .08), transparent 30%),
-    var(--bg);
+    background: transparent !important;
 }
 
 .dashboard-shell.compact-layout {
@@ -129,7 +123,7 @@ button:disabled {
   flex-shrink: 0;
   padding: 25px 17px;
   border-right: 1px solid var(--border);
-  background: rgba(12, 17, 31, .94);
+  background: rgba(247, 247, 248, 0.94);
   backdrop-filter: blur(24px);
   z-index: 20;
 }
@@ -3019,11 +3013,12 @@ button:disabled {
   overflow: hidden;
   isolation: isolate;
   padding: 45px 24px;
-  background:
-    radial-gradient(ellipse at 15% 20%, rgba(124, 58, 237, .20), transparent 38%),
-    radial-gradient(ellipse at 85% 75%, rgba(20, 184, 166, .15), transparent 38%),
-    radial-gradient(ellipse at 50% 100%, rgba(59, 130, 246, .12), transparent 40%),
-    #070b19;
+
+  background-image: url('/peacock-feather-bg.png');
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-color: #070b19;
 }
 
 .role-content {
@@ -3455,4 +3450,1167 @@ button:disabled {
 .connection-refresh:hover {
   color: #ffffff;
   transform: rotate(90deg);
+}
+.role-screen {
+  position: relative !important;
+  background-image:
+    linear-gradient(
+      rgba(7, 11, 25, 0.45),
+      rgba(7, 11, 25, 0.55)
+    ),
+    url('/peacock-feather-bg.png') !important;
+  background-position: center !important;
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
+  background-color: #070b19;
+}
+
+.role-background-glow {
+  pointer-events: none;
+  z-index: 0;
+}
+
+.role-content {
+  position: relative;
+  z-index: 1;
+}
+/* PEACOCK FEATHER DASHBOARD BACKGROUND */
+
+.dashboard-main {
+  background-image: url('/peacock-feather-bg.png') !important;
+  background-position: center !important;
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
+  background-color: transparent !important;
+}
+/* FORCE BLACK TEXT THROUGHOUT DASHBOARD */
+
+.dashboard-shell,
+.dashboard-shell * {
+  color: #000000 !important;
+  opacity: 1 !important;
+}
+
+/* =========================================
+   FINAL DASHBOARD TEXT COLOURS
+========================================= */
+
+/* Left sidebar stays black */
+.sidebar {
+  background: #050505 !important;
+  color: #ffffff !important;
+}
+
+.sidebar,
+.sidebar * {
+  color: #ffffff;
+}
+
+/* Dark dashboard boxes */
+.stat-card,
+.content-card,
+.chart-card,
+.analytics-summary-card,
+.project-card,
+.task-list-card,
+.group-card,
+.directory-card,
+.activity-item {
+  background-color: #101827;
+  color: #ffffff !important;
+}
+
+/* All headings inside boxes */
+.stat-card h2,
+.stat-card h3,
+.stat-card strong,
+.stat-card span,
+.content-card h2,
+.content-card h3,
+.content-card h4,
+.content-card strong,
+.chart-card h2,
+.chart-card h3,
+.analytics-summary-card strong,
+.analytics-summary-card span,
+.project-card h3,
+.group-card h3,
+.directory-card h3,
+.activity-item strong {
+  color: #ffffff !important;
+}
+
+/* Numbers and names */
+.stat-card h2,
+.analytics-summary-card strong,
+.donut-inner strong,
+.project-row strong,
+.data-table td strong {
+  color: #ffffff !important;
+}
+
+/* Supporting descriptions */
+.stat-card small,
+.content-card p,
+.chart-card p,
+.project-description,
+.analytics-summary-card small,
+.empty-state p,
+.data-table td {
+  color: #d1d5db !important;
+}
+
+/* Table headings */
+.data-table th {
+  color: #ffffff !important;
+}
+
+/* Welcome banner remains readable */
+.welcome-banner h2,
+.welcome-banner p,
+.welcome-banner strong {
+  color: #d7dae1 !important;
+}
+
+/* Dashboard header */
+.dashboard-header h1,
+.dashboard-header p {
+  color: #dadee7 !important;
+}
+
+
+/* =========================================
+   SIDEBAR VISIBILITY + NEON GLOW
+========================================= */
+
+.sidebar {
+  background: #030508 !important;
+  border-right: 1px solid rgba(45, 226, 181, 0.25);
+  box-shadow: 5px 0 25px rgba(0, 0, 0, 0.45);
+}
+
+/* Force all sidebar text and icons to white */
+.sidebar,
+.sidebar * {
+  color: #f8fafc !important;
+}
+
+/* Brand title */
+.sidebar .brand h2,
+.sidebar .brand small {
+  color: #ffffff !important;
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.25);
+}
+
+/* Logo glow */
+.sidebar .brand-icon {
+  box-shadow:
+    0 0 10px rgba(45, 226, 181, 0.55),
+    0 0 22px rgba(167, 139, 250, 0.4);
+  transition: 0.3s ease;
+}
+
+.sidebar .brand-icon:hover {
+  box-shadow:
+    0 0 15px #2de2b5,
+    0 0 30px #a78bfa;
+  transform: scale(1.06);
+}
+
+/* Profile name and role */
+.sidebar .sidebar-profile-info strong {
+  color: #ffffff !important;
+}
+
+.sidebar .sidebar-profile-info span {
+  color: #cbd5e1 !important;
+}
+
+/* Navigation labels */
+.sidebar .sidebar-label {
+  color: #94a3b8 !important;
+  letter-spacing: 2px;
+}
+
+.sidebar .nav-item {
+  color: #f8fafc !important;
+  background: transparent;
+  border: 1px solid transparent;
+  transition: all 0.3s ease;
+}
+
+.sidebar .nav-item span {
+  color: #f8fafc !important;
+}
+
+/* Navigation hover glow */
+.sidebar .nav-item:hover {
+  background: linear-gradient(
+    100deg,
+    rgba(124, 58, 237, 0.25),
+    rgba(45, 226, 181, 0.12)
+  ) !important;
+
+  border-color: rgba(167, 139, 250, 0.5);
+  box-shadow: 0 0 15px rgba(124, 58, 237, 0.3);
+  transform: translateX(3px);
+}
+
+/* Active menu item */
+.sidebar .nav-item.active {
+  background: linear-gradient(
+    100deg,
+    rgba(124, 58, 237, 0.35),
+    rgba(45, 226, 181, 0.16)
+  ) !important;
+
+  border: 1px solid rgba(167, 139, 250, 0.7);
+  box-shadow:
+    0 0 8px rgba(167, 139, 250, 0.55),
+    0 0 18px rgba(124, 58, 237, 0.25),
+    inset 3px 0 0 #a78bfa;
+}
+
+/* Profile avatar glow */
+.sidebar .avatar {
+  box-shadow: 0 0 15px rgba(96, 165, 250, 0.35);
+}
+
+/* Online indicator */
+.sidebar .online-indicator,
+.sidebar .nav-live-dot {
+  box-shadow: 0 0 8px #2de2b5, 0 0 16px #2de2b5;
+}
+
+/* Stay organized card */
+.sidebar .sidebar-help {
+  background: linear-gradient(
+    110deg,
+    rgba(124, 58, 237, 0.25),
+    rgba(45, 226, 181, 0.12)
+  ) !important;
+
+  border: 1px solid rgba(167, 139, 250, 0.4);
+  box-shadow: 0 0 15px rgba(124, 58, 237, 0.2);
+}
+
+.sidebar .sidebar-help strong,
+.sidebar .sidebar-help small {
+  color: #ffffff !important;
+}
+
+/* Sign out button */
+.sidebar .logout-button {
+  color: #ffffff !important;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  transition: 0.3s ease;
+}
+
+.sidebar .logout-button:hover {
+  background: rgba(239, 68, 68, 0.15) !important;
+  border-color: rgba(248, 113, 113, 0.65);
+  box-shadow: 0 0 15px rgba(239, 68, 68, 0.2);
+}
+
+/* =========================================
+   SOFTWARE MANAGER - TEXT VISIBILITY FIX
+   ========================================= */
+
+/* Main page headings */
+.dashboard-main h1,
+.dashboard-main h2,
+.dashboard-main h3,
+.dashboard-main h4,
+.dashboard-main h5,
+.dashboard-main .page-title,
+.dashboard-main .page-heading {
+  color: #ffffff !important;
+  text-shadow:
+    0 0 5px rgba(255, 255, 255, 0.65),
+    0 0 12px rgba(45, 226, 181, 0.65),
+    0 0 22px rgba(167, 139, 250, 0.55);
+}
+
+/* Main page text */
+.dashboard-main p,
+.dashboard-main label,
+.dashboard-main strong,
+.dashboard-main small,
+.dashboard-main span,
+.dashboard-main li,
+.dashboard-main td,
+.dashboard-main th {
+  color: #f1f5f9;
+}
+
+/* Dark cards: headings and content */
+.dashboard-main .content-card,
+.dashboard-main .content-card *,
+.dashboard-main .stat-card,
+.dashboard-main .stat-card *,
+.dashboard-main .metric-card,
+.dashboard-main .metric-card *,
+.dashboard-main .chart-card,
+.dashboard-main .chart-card *,
+.dashboard-main .analytics-card,
+.dashboard-main .analytics-card * {
+  color: #f8fafc !important;
+}
+
+/* Card headings get a soft glow */
+.dashboard-main .content-card h1,
+.dashboard-main .content-card h2,
+.dashboard-main .content-card h3,
+.dashboard-main .stat-card h1,
+.dashboard-main .stat-card h2,
+.dashboard-main .stat-card h3,
+.dashboard-main .chart-card h1,
+.dashboard-main .chart-card h2,
+.dashboard-main .chart-card h3 {
+  color: #ffffff !important;
+  text-shadow:
+    0 0 6px rgba(45, 226, 181, 0.55),
+    0 0 12px rgba(167, 139, 250, 0.45);
+}
+
+/* Secondary descriptions */
+.dashboard-main .content-card p,
+.dashboard-main .stat-card p,
+.dashboard-main .chart-card p,
+.dashboard-main .analytics-card p {
+  color: #cbd5e1 !important;
+}
+
+/* Sidebar stays black */
+.sidebar {
+  background: #050914 !important;
+}
+
+/* Sidebar names, menu items and headings */
+.sidebar h1,
+.sidebar h2,
+.sidebar h3,
+.sidebar p,
+.sidebar span,
+.sidebar strong,
+.sidebar small,
+.sidebar a,
+.sidebar button {
+  color: #f8fafc !important;
+}
+
+/* Sidebar menu glow on hover */
+.sidebar .nav-item:hover,
+.sidebar .sidebar-nav a:hover {
+  color: #ffffff !important;
+  background: rgba(45, 226, 181, 0.12) !important;
+  box-shadow:
+    0 0 8px rgba(45, 226, 181, 0.35),
+    inset 0 0 8px rgba(167, 139, 250, 0.15);
+}
+
+/* Selected sidebar menu */
+.sidebar .nav-item.active,
+.sidebar .sidebar-nav a.active {
+  color: #ffffff !important;
+  background: linear-gradient(
+    100deg,
+    rgba(45, 226, 181, 0.18),
+    rgba(167, 139, 250, 0.22)
+  ) !important;
+  box-shadow:
+    0 0 10px rgba(45, 226, 181, 0.4),
+    0 0 18px rgba(167, 139, 250, 0.3);
+}
+
+/* Top page heading glow */
+.dashboard-main .page-toolbar h1,
+.dashboard-main .page-toolbar h2,
+.dashboard-main .page-header h1,
+.dashboard-main .page-header h2 {
+  color: #ffffff !important;
+  text-shadow:
+    0 0 7px rgba(255, 255, 255, 0.8),
+    0 0 15px rgba(45, 226, 181, 0.8),
+    0 0 25px rgba(167, 139, 250, 0.7);
+}
+
+/* Form controls remain readable */
+.dashboard-main input,
+.dashboard-main textarea,
+.dashboard-main select {
+  color: #ffffff !important;
+  background-color: #151d30;
+}
+
+.dashboard-main input::placeholder,
+.dashboard-main textarea::placeholder {
+  color: #aebbd0 !important;
+}
+
+/* ==========================================
+   COMMUNICATION - FORCE TEXT VISIBILITY
+========================================== */
+
+.communication-page {
+  color: #ffffff !important;
+}
+
+.communication-page h1,
+.communication-page h2,
+.communication-page h3,
+.communication-page h4,
+.communication-page strong,
+.communication-page label,
+.communication-page span,
+.communication-page p,
+.communication-page small {
+  color: #f8fafc !important;
+}
+
+/* Communication feature blocks */
+.communication-feature,
+.communication-feature div,
+.communication-feature strong,
+.communication-feature p {
+  color: #ffffff !important;
+}
+
+.communication-feature {
+  background: #101827 !important;
+  border: 1px solid rgba(45, 226, 181, 0.25) !important;
+}
+
+/* Group list */
+.communication-sidebar,
+.communication-sidebar-heading,
+.chat-group-list,
+.chat-group-item,
+.chat-group-info {
+  color: #ffffff !important;
+}
+
+.chat-group-item {
+  background: #111827 !important;
+  border: 1px solid rgba(148, 163, 184, 0.2) !important;
+}
+
+.chat-group-item:hover,
+.chat-group-item.active {
+  background: #202b40 !important;
+  border-color: #a78bfa !important;
+  box-shadow: 0 0 12px rgba(167, 139, 250, 0.3);
+}
+
+/* Chat window and header */
+.chat-window,
+.chat-header,
+.chat-header-group,
+.chat-header-group div {
+  color: #ffffff !important;
+}
+
+.chat-header {
+  background: #101827 !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.chat-header h3,
+.chat-header p,
+.chat-status {
+  color: #ffffff !important;
+}
+
+/* Messages */
+.chat-messages {
+  color: #ffffff !important;
+}
+
+.chat-message-content,
+.chat-sender-name,
+.chat-time {
+  color: #ffffff !important;
+}
+
+.chat-bubble {
+  background: #202b40 !important;
+  color: #ffffff !important;
+}
+
+.chat-bubble p {
+  color: #ffffff !important;
+}
+
+.chat-placeholder {
+  background: #101827 !important;
+  color: #ffffff !important;
+}
+
+.chat-placeholder h3,
+.chat-placeholder p {
+  color: #ffffff !important;
+}
+
+/* Chat input area */
+.chat-composer {
+  background: #101827 !important;
+  color: #ffffff !important;
+}
+
+.chat-composer input {
+  background: #202b40 !important;
+  color: #ffffff !important;
+  border-color: #475569 !important;
+}
+
+.chat-composer input::placeholder {
+  color: #cbd5e1 !important;
+}
+
+.chat-file-link,
+.chat-file-link strong,
+.chat-file-link small {
+  color: #ffffff !important;
+}
+
+/* ==========================================
+   TEAM DIRECTORY - FORCE TEXT VISIBILITY
+========================================== */
+
+.directory-summary,
+.directory-stat,
+.directory-card,
+.directory-card-top,
+.directory-info,
+.member-task-stats,
+.member-progress-heading {
+  color: #ffffff !important;
+}
+
+/* Directory cards */
+.directory-card {
+  background: #101827 !important;
+  border: 1px solid rgba(45, 226, 181, 0.25) !important;
+  box-shadow: 0 0 12px rgba(45, 226, 181, 0.08);
+}
+
+.directory-card h1,
+.directory-card h2,
+.directory-card h3,
+.directory-card h4,
+.directory-card strong,
+.directory-card span,
+.directory-card p,
+.directory-card small {
+  color: #f8fafc !important;
+}
+
+/* Member name and role */
+.directory-card h3 {
+  color: #ffffff !important;
+  text-shadow:
+    0 0 7px rgba(45, 226, 181, 0.4),
+    0 0 12px rgba(167, 139, 250, 0.3);
+}
+
+.directory-role {
+  color: #cbd5e1 !important;
+}
+
+/* Member information */
+.directory-info div,
+.directory-info span,
+.directory-info strong {
+  color: #ffffff !important;
+}
+
+.directory-info span,
+.member-task-stats span {
+  color: #cbd5e1 !important;
+}
+
+/* Directory statistics */
+.directory-stat {
+  background: #101827 !important;
+  border: 1px solid rgba(167, 139, 250, 0.3) !important;
+}
+
+.directory-stat strong,
+.directory-stat span {
+  color: #ffffff !important;
+}
+
+.member-task-stats strong,
+.member-progress-heading strong {
+  color: #ffffff !important;
+}
+
+/* Directory heading glow */
+.directory-summary h2,
+.page-content > .page-toolbar h2 {
+  color: #ffffff !important;
+  text-shadow:
+    0 0 7px rgba(45, 226, 181, 0.55),
+    0 0 15px rgba(167, 139, 250, 0.45);
+}
+
+/* Access denied block */
+.access-denied,
+.access-denied h3,
+.access-denied p {
+  color: #ffffff !important;
+}
+
+/* ==========================================
+   FORMS NAVIGATION & PAGE STYLING
+========================================== */
+
+.nav-item {
+  .nav-label {
+    color: inherit;
+    font-weight: 500;
+  }
+}
+
+/* Forms page */
+.google-forms-page,
+.page-content {
+  .page-toolbar {
+    h2 {
+      color: var(--text-primary, #ffffff);
+      font-weight: 700;
+    }
+
+    p {
+      color: var(--text-secondary, #b8c0d4);
+    }
+  }
+}
+
+/* Forms content card */
+.content-card {
+  h3 {
+    color: var(--text-primary, #ffffff);
+  }
+
+  p {
+    color: var(--text-secondary, #b8c0d4);
+  }
+}
+
+/* Forms builder card */
+.forms-builder-card {
+  background: var(--card-bg, #111827);
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 0 18px rgba(139, 92, 246, 0.12);
+}
+
+/* Forms headings */
+.forms-builder-card h2,
+.forms-builder-card h3 {
+  color: #ffffff;
+}
+
+/* Forms labels */
+.forms-builder-card label {
+  display: block;
+  color: #e5e7eb;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+/* Forms inputs */
+.forms-builder-card input,
+.forms-builder-card textarea,
+.forms-builder-card select {
+  width: 100%;
+  box-sizing: border-box;
+  background: #0b1220;
+  color: #ffffff;
+  border: 1px solid #374151;
+  border-radius: 10px;
+  padding: 12px 14px;
+  outline: none;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.forms-builder-card input:focus,
+.forms-builder-card textarea:focus,
+.forms-builder-card select:focus {
+  border-color: #a78bfa;
+  box-shadow: 0 0 12px rgba(167, 139, 250, 0.35);
+}
+
+/* Forms buttons */
+.forms-builder-card button {
+  border-radius: 10px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.forms-builder-card button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 14px rgba(139, 92, 246, 0.3);
+}
+
+/* ==========================================
+   DASHBOARD GLASSMORPHISM + NEON GLOW
+========================================== */
+
+/* Main dashboard headings */
+.dashboard-main h1,
+.dashboard-main h2,
+.dashboard-main h3,
+.dashboard-main h4 {
+  color: #ffffff !important;
+  font-weight: 700;
+  text-shadow:
+    0 0 6px rgba(255, 255, 255, 0.18),
+    0 0 14px rgba(139, 92, 246, 0.35);
+}
+
+/* Page heading */
+.dashboard-header h1 {
+  color: #ffffff !important;
+  text-shadow:
+    0 0 8px rgba(139, 92, 246, 0.65),
+    0 0 20px rgba(99, 102, 241, 0.45);
+}
+
+/* Section headings */
+.section-heading,
+.page-toolbar,
+.chart-card-heading,
+.project-performance-list,
+.group-performance-heading {
+  color: #ffffff !important;
+}
+
+/* Glass effect for dashboard cards */
+.content-card,
+.stat-card,
+.project-card,
+.group-card,
+.directory-card,
+.chart-card,
+.analytics-summary-card,
+.group-performance-card,
+.activity-item,
+.communication-feature,
+.chat-window,
+.communication-sidebar {
+  background: rgba(17, 24, 39, 0.72) !important;
+
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+
+  border: 1px solid rgba(139, 92, 246, 0.30) !important;
+  border-radius: 18px;
+
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.30),
+    inset 0 0 18px rgba(139, 92, 246, 0.05),
+    0 0 12px rgba(139, 92, 246, 0.12);
+
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.3s ease,
+    transform 0.3s ease;
+}
+
+/* Neon hover glow */
+.content-card:hover,
+.stat-card:hover,
+.project-card:hover,
+.group-card:hover,
+.directory-card:hover,
+.chart-card:hover,
+.analytics-summary-card:hover {
+  border-color: rgba(167, 139, 250, 0.75) !important;
+
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.35),
+    0 0 15px rgba(139, 92, 246, 0.35),
+    0 0 30px rgba(99, 102, 241, 0.18);
+
+  transform: translateY(-3px);
+}
+
+/* Make card text visible */
+.dashboard-main p,
+.dashboard-main small,
+.dashboard-main span {
+  color: #e5e7eb;
+}
+
+/* Card titles */
+.content-card h3,
+.stat-card h2,
+.project-card h3,
+.group-card h3,
+.directory-card h3,
+.chart-card h3 {
+  color: #ffffff !important;
+  text-shadow: 0 0 10px rgba(139, 92, 246, 0.45);
+}
+
+/* Dashboard section title glow */
+.section-heading h3,
+.page-toolbar h2 {
+  color: #ffffff !important;
+
+  text-shadow:
+    0 0 7px rgba(139, 92, 246, 0.60),
+    0 0 18px rgba(99, 102, 241, 0.35);
+}
+
+/* Neon border for welcome banner */
+.welcome-banner {
+  background: rgba(17, 24, 39, 0.68) !important;
+
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+
+  border: 1px solid rgba(139, 92, 246, 0.45);
+
+  box-shadow:
+    0 0 18px rgba(139, 92, 246, 0.18),
+    inset 0 0 20px rgba(139, 92, 246, 0.06);
+
+  border-radius: 20px;
+}
+
+/* Progress bars glow */
+.progress-fill,
+.analytics-bar {
+  box-shadow:
+    0 0 8px rgba(139, 92, 246, 0.55),
+    0 0 16px rgba(99, 102, 241, 0.25);
+
+  border-radius: 20px;
+}
+
+/* Table heading visibility */
+.data-table thead th {
+  color: #ffffff !important;
+
+  background: rgba(139, 92, 246, 0.18);
+
+  text-shadow: 0 0 8px rgba(139, 92, 246, 0.40);
+}
+
+/* Table data visibility */
+.data-table tbody td {
+  color: #e5e7eb !important;
+}
+
+/* Dashboard sidebar stays black */
+.sidebar {
+  background: #050505 !important;
+}
+
+.sidebar h2,
+.sidebar strong,
+.sidebar .nav-label,
+.sidebar .nav-item {
+  color: #ffffff !important;
+}
+
+/* Active sidebar menu neon */
+.sidebar .nav-item.active {
+  background: rgba(139, 92, 246, 0.22) !important;
+
+  border: 1px solid rgba(139, 92, 246, 0.55);
+
+  box-shadow:
+    0 0 10px rgba(139, 92, 246, 0.25),
+    inset 0 0 12px rgba(139, 92, 246, 0.08);
+}
+
+/* Neon buttons */
+.dashboard-main .primary-button {
+  box-shadow: 0 0 12px rgba(139, 92, 246, 0.25);
+
+  transition: all 0.3s ease;
+}
+
+.dashboard-main .primary-button:hover {
+  box-shadow:
+    0 0 12px rgba(139, 92, 246, 0.60),
+    0 0 24px rgba(99, 102, 241, 0.35);
+}
+
+
+/* ==========================================
+   NEON GLOW BOXES - DASHBOARD HEADINGS
+   ========================================== */
+
+/* Top dashboard heading: Overview, Projects, etc. */
+.dashboard-header {
+  background: rgba(8, 15, 35, 0.92) !important;
+  border: 1px solid rgba(0, 255, 255, 0.75) !important;
+  border-radius: 18px !important;
+  padding: 24px 28px !important;
+  margin: 0 0 28px 0 !important;
+
+  box-shadow:
+    0 0 10px rgba(0, 255, 255, 0.35),
+    0 0 25px rgba(0, 255, 255, 0.18),
+    inset 0 0 15px rgba(0, 255, 255, 0.06) !important;
+}
+
+/* Hello Sauravkrishna box */
+.welcome-banner {
+  background: rgba(8, 15, 35, 0.94) !important;
+  border: 1px solid rgba(0, 255, 255, 0.8) !important;
+  border-radius: 18px !important;
+  padding: 28px 30px !important;
+  margin-bottom: 28px !important;
+
+  box-shadow:
+    0 0 10px rgba(0, 255, 255, 0.4),
+    0 0 28px rgba(0, 255, 255, 0.22),
+    inset 0 0 15px rgba(0, 255, 255, 0.07) !important;
+
+  transition: box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+/* All individual page heading boxes */
+.page-toolbar {
+  background: rgba(8, 15, 35, 0.94) !important;
+  border: 1px solid rgba(0, 255, 255, 0.75) !important;
+  border-radius: 18px !important;
+  padding: 22px 26px !important;
+  margin-bottom: 26px !important;
+
+  box-shadow:
+    0 0 10px rgba(0, 255, 255, 0.35),
+    0 0 25px rgba(0, 255, 255, 0.2),
+    inset 0 0 12px rgba(0, 255, 255, 0.06) !important;
+
+  transition: box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+/* Hover glow */
+.dashboard-header:hover,
+.welcome-banner:hover,
+.page-toolbar:hover {
+  border-color: #00ffff !important;
+
+  box-shadow:
+    0 0 14px rgba(0, 255, 255, 0.65),
+    0 0 32px rgba(0, 255, 255, 0.35),
+    inset 0 0 18px rgba(0, 255, 255, 0.1) !important;
+}
+
+/* All headings visible */
+.dashboard-header h1,
+.welcome-banner h2,
+.page-toolbar h2 {
+  color: #ffffff !important;
+  text-shadow: 0 0 8px rgba(0, 255, 255, 0.5) !important;
+}
+
+/* Subheadings and descriptions */
+.dashboard-header p,
+.welcome-banner p,
+.page-toolbar p {
+  color: #dbeafe !important;
+}
+
+/* Breadcrumb text */
+.dashboard-header .breadcrumb {
+  color: #a5f3fc !important;
+}
+/* ALL TASKS - Status labels and filters visible in white */
+
+.dashboard-main .task-status,
+.dashboard-main .status-badge,
+.dashboard-main .task-filter,
+.dashboard-main .filter-button,
+.dashboard-main .filter-select,
+.dashboard-main .filters label,
+.dashboard-main .filters select,
+.dashboard-main .filters option {
+  color: #ffffff !important;
+}
+
+/* Status dropdown visibility */
+.dashboard-main select,
+.dashboard-main select option {
+  color: #ffffff !important;
+  background-color: #111827 !important;
+}
+
+/* Filter buttons */
+.dashboard-main .filter-button {
+  color: #ffffff !important;
+  background: rgba(15, 23, 42, 0.95) !important;
+  border: 1px solid rgba(0, 255, 255, 0.35) !important;
+}
+
+/* Task status text */
+.dashboard-main .task-status,
+.dashboard-main .status-badge {
+  color: #ffffff !important;
+}
+
+/* ==========================================
+   GLOBAL DASHBOARD VISIBILITY FIX
+   Append at the VERY BOTTOM of app.css
+========================================== */
+
+/* Main dashboard text */
+.dashboard-main {
+  color: var(--text-primary, #f8fafc) !important;
+}
+
+/* All headings */
+.dashboard-main h1,
+.dashboard-main h2,
+.dashboard-main h3,
+.dashboard-main h4,
+.dashboard-main h5,
+.dashboard-main h6 {
+  color: var(--text-primary, #ffffff) !important;
+  font-weight: 700 !important;
+  text-shadow: 0 0 8px rgba(139, 92, 246, 0.35) !important;
+  opacity: 1 !important;
+}
+
+/* Paragraphs, descriptions, labels and metadata */
+.dashboard-main p,
+.dashboard-main small,
+.dashboard-main label,
+.dashboard-main strong,
+.dashboard-main b,
+.dashboard-main li,
+.dashboard-main td,
+.dashboard-main th,
+.dashboard-main .nav-label {
+  color: var(--text-primary, #f1f5f9) !important;
+  opacity: 1 !important;
+}
+
+/* Secondary text */
+.dashboard-main .breadcrumb,
+.dashboard-main .project-description,
+.dashboard-main .chart-footnote,
+.dashboard-main .settings-note,
+.dashboard-main .empty-state p,
+.dashboard-main .task-meta,
+.dashboard-main .directory-role {
+  color: var(--text-secondary, #cbd5e1) !important;
+}
+
+/* All cards and boxes */
+.dashboard-main .content-card,
+.dashboard-main .stat-card,
+.dashboard-main .project-card,
+.dashboard-main .group-card,
+.dashboard-main .directory-card,
+.dashboard-main .chart-card,
+.dashboard-main .analytics-summary-card,
+.dashboard-main .group-performance-card,
+.dashboard-main .activity-item,
+.dashboard-main .communication-feature,
+.dashboard-main .communication-sidebar,
+.dashboard-main .chat-window,
+.dashboard-main .task-list-card,
+.dashboard-main .performance-row,
+.dashboard-main .analytics-section {
+  color: var(--text-primary, #f8fafc) !important;
+  background: var(--card-bg, #111827) !important;
+}
+
+/* Inputs, textareas and dropdowns */
+.dashboard-main input:not([type="checkbox"]):not([type="radio"]),
+.dashboard-main textarea,
+.dashboard-main select {
+  color: var(--text-primary, #ffffff) !important;
+  background: var(--input-bg, #0b1220) !important;
+  border: 1px solid var(--border-color, #475569) !important;
+  opacity: 1 !important;
+}
+
+/* Dropdown options */
+.dashboard-main select option {
+  color: #ffffff !important;
+  background: #111827 !important;
+}
+
+/* Placeholder text */
+.dashboard-main input::placeholder,
+.dashboard-main textarea::placeholder {
+  color: #aab4c5 !important;
+  opacity: 1 !important;
+}
+
+/* Table headings and rows */
+.dashboard-main .data-table thead th {
+  color: #ffffff !important;
+  background: #252044 !important;
+}
+
+.dashboard-main .data-table tbody td {
+  color: var(--text-primary, #f1f5f9) !important;
+  background: transparent !important;
+}
+
+/* Sidebar text */
+.sidebar,
+.sidebar h2,
+.sidebar h3,
+.sidebar strong,
+.sidebar small,
+.sidebar span,
+.sidebar .nav-label {
+  color: #ffffff !important;
+}
+
+/* Buttons */
+.dashboard-main button {
+  opacity: 1 !important;
+}
+
+.dashboard-main .primary-button,
+.dashboard-main .secondary-button,
+.dashboard-main .text-button,
+.dashboard-main .danger-button {
+  font-weight: 600 !important;
+}
+
+/* Forms Builder - correct HTML class */
+.dashboard-main .form-builder-card {
+  color: var(--text-primary, #ffffff) !important;
+  background: var(--card-bg, #111827) !important;
+  border: 1px solid rgba(139, 92, 246, 0.55) !important;
+  box-shadow:
+    0 0 15px rgba(139, 92, 246, 0.2),
+    inset 0 0 12px rgba(139, 92, 246, 0.06) !important;
+}
+
+.dashboard-main .form-builder-card h3,
+.dashboard-main .form-builder-card label {
+  color: var(--text-primary, #ffffff) !important;
+}
+
+/* Form item visibility */
+.dashboard-main .form-item {
+  color: var(--text-primary, #ffffff) !important;
+  border-color: var(--border-color, #475569) !important;
+}
+
+/* Glow on important page headings */
+.dashboard-main .page-toolbar h2,
+.dashboard-main .section-heading h3 {
+  text-shadow:
+    0 0 8px rgba(0, 255, 255, 0.35),
+    0 0 15px rgba(139, 92, 246, 0.4) !important;
+}
+
+/* Avoid faded or hidden text */
+.dashboard-main * {
+  text-decoration-color: currentColor;
 }

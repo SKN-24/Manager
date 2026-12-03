@@ -35,22 +35,36 @@ export class ApiService {
   // FIREBASE AUTHENTICATION HEADERS
   // ==========================================
 
-  private async getAuthHeaders(): Promise<HttpHeaders> {
+ private async getAuthHeaders(): Promise<HttpHeaders> {
 
-    const currentUser = auth.currentUser;
+  let currentUser = auth.currentUser;
 
-    if (!currentUser) {
-      throw new Error(
-        'Please log in before accessing the backend.'
+  // Wait for Firebase authentication state to initialize.
+  if (!currentUser) {
+    currentUser = await new Promise((resolve) => {
+      let unsubscribe = () => {};
+
+      unsubscribe = auth.onAuthStateChanged(
+        (user) => {
+          unsubscribe();
+          resolve(user);
+        }
       );
-    }
-
-    const token = await currentUser.getIdToken();
-
-    return new HttpHeaders({
-      Authorization: `Bearer ${token}`
     });
   }
+
+  if (!currentUser) {
+    throw new Error(
+      'Firebase user is not authenticated. Please log in.'
+    );
+  }
+
+  const token = await currentUser.getIdToken(true);
+
+  return new HttpHeaders({
+    Authorization: `Bearer ${token}`
+  });
+}
 
 
   // ==========================================

@@ -1,4 +1,3 @@
-
 <div
   class="backend-connection"
   [class.connected]="backendStatus === 'Connected'"
@@ -62,7 +61,7 @@
 
         <p class="role-footer">PLAN · COLLABORATE · ACHIEVE</p>
       </section>
-    </main>
+        </main>
   } @else {
     <main class="auth-screen">
       <div class="auth-background-glow"></div>
@@ -144,37 +143,31 @@
                 {{ showPassword ? 'Hide' : 'Show' }}
               </button>
             </div>
+@if (selectedRole !== 'Admin') {
+  <label>Contact number</label>
+  <input
+    type="tel"
+    name="registerContact"
+    [(ngModel)]="registerForm.contactNumber"
+    placeholder="10-digit contact number"
+    maxlength="10"
+    required
+  />
 
-            <label>Contact number</label>
-            <input
-              type="tel"
-              name="registerContact"
-              [(ngModel)]="registerForm.contactNumber"
-              placeholder="10-digit contact number"
-              maxlength="10"
-              required
-            />
+ 
+}
+@if (selectedRole !== 'Admin') {
+  <label>College admission number</label>
+  <input
+    type="text"
+    name="registerAdmission"
+    [(ngModel)]="registerForm.admissionNumber"
+    placeholder="Enter your admission number"
+    required
+  />
+}
 
-            <label>College admission number</label>
-            <input
-              type="text"
-              name="registerAdmission"
-              [(ngModel)]="registerForm.admissionNumber"
-              placeholder="Enter your admission number"
-              required
-            />
-
-            @if (selectedRole === 'Software Manager' || selectedRole === 'Admin') {
-              <label for="invitationCode">Invitation Code</label>
-              <input
-                id="invitationCode"
-                type="text"
-                name="invitationCode"
-                [(ngModel)]="registerForm.invitationCode"
-                placeholder="Enter your invitation code"
-                required
-              />
-            }
+           
 
             <button
               type="submit"
@@ -233,10 +226,10 @@
           }
         </div>
 
-        <p class="auth-security-note">
+               <p class="auth-security-note">
           Your workspace access depends on your assigned role.
         </p>
-      </section>
+             </section>
     </main>
   }
 } @else {
@@ -249,7 +242,7 @@
           <small>Project Workspace</small>
         </div>
       </div>
-
+    
       <div class="sidebar-profile">
         <div class="avatar">{{ getInitials(currentUser?.fullName || 'User') }}</div>
         <div class="sidebar-profile-info">
@@ -261,31 +254,39 @@
 
       <div class="sidebar-label">WORKSPACE</div>
 
-      <nav class="sidebar-nav">
-        @for (item of navigationItems; track item) {
-          <button type="button" class="nav-item"
-            [class.active]="activePage === item"
-            (click)="setPage(item)">
-            <span class="nav-icon">
-              @switch (item) {
-                @case ('Overview') { ◫ }
-                @case ('Projects') { ▣ }
-                @case ('My Groups') { ◉ }
-                @case ('All Tasks') { ☑ }
-                @case ('Team Directory') { ♧ }
-                @case ('Communication') { ◌ }
-                @case ('Reports & Analytics') { ▥ }
-                @case ('Activity Log') { ◷ }
-                @case ('Settings') { ⚙ }
-              }
-            </span>
-            <span>{{ item }}</span>
-            @if (item === 'Communication') {
-              <span class="nav-live-dot"></span>
-            }
-          </button>
+    
+<nav class="sidebar-nav">
+  @for (item of navigationItems; track item) {
+    <button
+      type="button"
+      class="nav-item"
+      [class.active]="activePage === item"
+      (click)="setPage(item)"
+    >
+      <span class="nav-icon">
+        @switch (item) {
+          @case ('Overview') { ◫ }
+          @case ('Projects') { ▣ }
+          @case ('My Groups') { ◉ }
+          @case ('All Tasks') { ☑ }
+          @case ('Team Directory') { ♧ }
+          @case ('Communication') { ◌ }
+          @case ('Reports & Analytics') { ▥ }
+          @case ('Activity Log') { ◷ }
+          @case ('Google Forms') { ▤ }
+          @case ('Forms') { 📋 }
         }
-      </nav>
+      </span>
+
+      <span class="nav-label">{{ item }}</span>
+
+      @if (item === 'Communication') {
+        <span class="nav-live-dot"></span>
+      }
+    </button>
+  }
+</nav>
+
 
       <div class="sidebar-bottom">
         <div class="sidebar-help">
@@ -457,105 +458,180 @@
         </section>
       }
 
-      @if (activePage === 'Projects') {
-        <section class="page-content">
-          <div class="page-toolbar">
-            <div><h2>All Projects</h2><p>{{ projects.length }} projects available</p></div>
-            @if (isManager) {
-              <button type="button" class="primary-button" (click)="openCreateProject()">+ Create Project</button>
-            }
+@if (activePage === 'Projects') {
+  <section class="page-content">
+    <div class="page-toolbar">
+      <div>
+        <h2>All Projects</h2>
+        <p>{{ projects.length }} projects available</p>
+      </div>
+
+      @if (isManager) {
+        <button
+          type="button"
+          class="primary-button"
+          (click)="openCreateProject()"
+        >
+          + Create Project
+        </button>
+      }
+    </div>
+
+    @if (projects.length) {
+      <div class="project-card-grid">
+        @for (project of projects; track project.id) {
+          <article
+            class="project-card"
+            [class.selected-project]="selectedProjectId === project.id"
+          >
+            <div class="project-card-top">
+              <div class="project-color-icon">▣</div>
+              <span class="status-badge">{{ project.status }}</span>
+            </div>
+
+            <h3>{{ project.name }}</h3>
+
+            <p class="project-description">
+              {{ project.description || 'No project description provided.' }}
+            </p>
+
+            <div class="project-meta">
+              <span>Priority: {{ project.priority }}</span>
+              <span>Deadline: {{ formatDate(project.deadline) }}</span>
+            </div>
+
+            <div class="project-progress-heading">
+              <span>Project progress</span>
+              <strong>{{ projectProgress(project.id) }}%</strong>
+            </div>
+
+            <div class="progress-track">
+              <div
+                class="progress-fill"
+                [style.width.%]="projectProgress(project.id)"
+              ></div>
+            </div>
+
+            <div class="project-card-actions">
+              <button
+                type="button"
+                class="secondary-button"
+                (click)="selectProject(project.id)"
+              >
+                {{ selectedProjectId === project.id ? 'Selected' : 'View Tasks' }}
+              </button>
+
+              @if (isManager) {
+                <button
+                  type="button"
+                  class="danger-icon-button"
+                  title="Delete project"
+                  (click)="deleteProject(project.id)"
+                >
+                  ×
+                </button>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="empty-state large-empty">
+        <span>▣</span>
+        <h3>No projects created</h3>
+        <p>Start by creating your first project.</p>
+
+        @if (isManager) {
+          <button
+            type="button"
+            class="primary-button"
+            (click)="openCreateProject()"
+          >
+            Create your first project
+          </button>
+        }
+      </div>
+    }
+
+    @if (selectedProject) {
+      <section class="content-card selected-project-tasks">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">SELECTED PROJECT</span>
+            <h3>{{ selectedProject.name }}</h3>
+            <p>{{ selectedProjectTasks.length }} tasks in this project</p>
           </div>
 
-          @if (projects.length) {
-            <div class="project-card-grid">
-              @for (project of projects; track project.id) {
-                <article class="project-card" [class.selected-project]="selectedProjectId === project.id">
-                  <div class="project-card-top">
-                    <div class="project-color-icon">▣</div>
-                    <span class="status-badge">{{ project.status }}</span>
-                  </div>
-                  <h3>{{ project.name }}</h3>
-                  <p class="project-description">{{ project.description || 'No project description provided.' }}</p>
-                  <div class="project-meta">
-                    <span>Priority: {{ project.priority }}</span>
-                    <span>Deadline: {{ formatDate(project.deadline) }}</span>
-                  </div>
-                  <div class="project-progress-heading">
-                    <span>Project progress</span><strong>{{ projectProgress(project.id) }}%</strong>
-                  </div>
-                  <div class="progress-track">
-                    <div class="progress-fill" [style.width.%]="projectProgress(project.id)"></div>
-                  </div>
-                  <div class="project-card-actions">
-                    <button type="button" class="secondary-button" (click)="selectProject(project.id)">
-                      {{ selectedProjectId === project.id ? 'Selected' : 'View Tasks' }}
-                    </button>
-                    @if (isManager) {
-                      <button type="button" class="danger-icon-button" title="Delete project" (click)="deleteProject(project.id)">×</button>
-                    }
-                  </div>
-                </article>
-              }
-            </div>
-          } @else {
-            <div class="empty-state large-empty">
-              <span>▣</span><h3>No projects created</h3><p>Start by creating your first project.</p>
-              @if (isManager) {
-                <button type="button" class="primary-button" (click)="openCreateProject()">Create your first project</button>
-              }
-            </div>
+          @if (isManager) {
+            <button
+              type="button"
+              class="primary-button"
+              (click)="openCreateTask()"
+            >
+              + Assign Task
+            </button>
           }
+        </div>
 
-          @if (selectedProject) {
-            <section class="content-card selected-project-tasks">
-              <div class="section-heading">
-                <div>
-                  <span class="eyebrow">SELECTED PROJECT</span>
-                  <h3>{{ selectedProject.name }}</h3>
-                  <p>{{ selectedProjectTasks.length }} tasks in this project</p>
-                </div>
-                @if (isManager) {
-                  <button type="button" class="primary-button" (click)="openCreateTask()">+ Assign Task</button>
-                }
-              </div>
+        @if (selectedProjectTasks.length) {
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Task</th>
+                  <th>Group</th>
+                  <th>Assigned To</th>
+                  <th>Priority</th>
+                  <th>Deadline</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
 
-              @if (selectedProjectTasks.length) {
-                <div class="table-responsive">
-                  <table class="data-table">
-                    <thead>
-                      <tr><th>Task</th><th>Group</th><th>Assigned To</th><th>Priority</th><th>Deadline</th><th>Status</th></tr>
-                    </thead>
-                    <tbody>
-                      @for (task of selectedProjectTasks; track task.id) {
-                        <tr>
-                          <td><strong>{{ task.title }}</strong></td>
-                          <td>{{ task.groupName }}</td>
-                          <td>{{ task.assignedToName }}</td>
-                          <td><span class="priority-badge" [class]="'priority-badge ' + task.priority.toLowerCase()">{{ task.priority }}</span></td>
-                          <td>{{ formatDate(task.deadline) }}</td>
-                          <td>
-                            @if (canUpdateTask(task)) {
-                              <select [ngModel]="task.status" (ngModelChange)="changeTaskStatus(task, $event)" [name]="'projectTaskStatus' + task.id">
-                                <option value="To Do">To Do</option>
-                                <option value="In Progress">In Progress</option>
-                                <option value="Done">Done</option>
-                              </select>
-                            } @else {
-                              <span class="status-badge">{{ task.status }}</span>
-                            }
-                          </td>
-                        </tr>
+              <tbody>
+                @for (task of selectedProjectTasks; track task.id) {
+                  <tr>
+                    <td><strong>{{ task.title }}</strong></td>
+                    <td>{{ task.groupName }}</td>
+                    <td>{{ task.assignedToName }}</td>
+                    <td>
+                      <span
+                        class="priority-badge"
+                        [class]="'priority-badge ' + task.priority.toLowerCase()"
+                      >
+                        {{ task.priority }}
+                      </span>
+                    </td>
+                    <td>{{ formatDate(task.deadline) }}</td>
+                    <td>
+                      @if (canUpdateTask(task)) {
+                        <select
+                          [ngModel]="task.status"
+                          (ngModelChange)="changeTaskStatus(task, $event)"
+                          [name]="'projectTaskStatus' + task.id"
+                        >
+                          <option value="To Do">To Do</option>
+                          <option value="In Progress">In Progress</option>
+                          <option value="Done">Done</option>
+                        </select>
+                      } @else {
+                        <span class="status-badge">{{ task.status }}</span>
                       }
-                    </tbody>
-                  </table>
-                </div>
-              } @else {
-                <div class="empty-state compact-empty"><p>No tasks assigned to this project yet.</p></div>
-              }
-            </section>
-          }
-        </section>
-      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <div class="empty-state compact-empty">
+            <p>No tasks assigned to this project yet.</p>
+          </div>
+        }
+      </section>
+    }
+  </section>
+}
+
 
       @if (activePage === 'My Groups') {
         <section class="page-content">
@@ -983,7 +1059,8 @@
             These charts show current task status and assignments. Historical daily or weekly trends are not displayed because the app does not yet store task status history.
           </div>
         </section>
-      }
+      }  
+
 
       @if (activePage === 'Activity Log') {
         <section class="page-content">
@@ -1012,107 +1089,400 @@
           }
         </section>
       }
+    
+     
+@if (activePage === 'Forms') {
+  <section class="page-content forms-page">
 
-      @if (activePage === 'Settings') {
-        <section class="page-content">
-          <div class="page-toolbar">
-            <div><h2>Workspace Settings</h2><p>Customize the appearance and behavior of your workspace.</p></div>
-            <span class="settings-saved-indicator"><span class="status-dot"></span>Saved automatically</span>
+    <div class="page-toolbar">
+      <div>
+        <h2>Forms</h2>
+        <p>Create forms, collect responses, and manage submissions.</p>
+      
+      </div>
+
+      @if (isManager || isAdmin) {
+        <button type="button" class="primary-button"
+          (click)="openFormBuilder()">
+          + Create Form
+        </button>
+      }
+    </div>
+
+    @if (formNotice) {
+      <div class="form-notice">{{ formNotice }}</div>
+    }
+
+    <!-- MANAGER / ADMIN BUILDER -->
+    @if (isManager || isAdmin) {
+      @if (showFormBuilder) {
+        <section class="content-card form-builder-card">
+
+          <div class="form-builder-heading">
+            <span class="eyebrow">FORM BUILDER</span>
+            <h2>{{ formTitle || 'Untitled Form' }}</h2>
+            <p>Build your form and send it to selected members.</p>
           </div>
 
-          <section class="content-card settings-section">
-            <div class="settings-section-heading">
-              <div class="settings-section-icon">◐</div>
-              <div><h3>Appearance</h3><p>Choose how your workspace looks.</p></div>
-            </div>
-            <div class="settings-option">
-              <div><strong>Theme</strong><p>Switch between dark and light appearance.</p></div>
-              <div class="theme-selector">
-                <button type="button" class="theme-choice" [class.active]="theme === 'dark'" (click)="setTheme('dark')">
-                  <span class="theme-preview dark-preview">◐</span>Dark
-                </button>
-                <button type="button" class="theme-choice" [class.active]="theme === 'light'" (click)="setTheme('light')">
-                  <span class="theme-preview light-preview">☀</span>Light
-                </button>
+          <div class="form-field">
+            <label>Form Title *</label>
+            <input type="text" [(ngModel)]="formTitle"
+              placeholder="Enter form title" />
+          </div>
+
+          <div class="form-field">
+            <label>Description</label>
+            <textarea [(ngModel)]="formDescription"
+              rows="3" placeholder="Describe your form"></textarea>
+          </div>
+
+          <!-- QUESTIONS -->
+          <div class="form-questions-heading">
+            <h3>Questions</h3>
+            <button type="button" class="secondary-button"
+              (click)="addFormQuestion()">
+              + Add Question
+            </button>
+          </div>
+
+          @for (question of formQuestions; track question.id; let i = $index) {
+            <article class="form-question-card">
+
+              <div class="form-question-top">
+                <span class="question-number">Question {{ i + 1 }}</span>
+
+                <div class="question-actions">
+                  <button type="button"
+                    class="secondary-button"
+                    (click)="duplicateFormQuestion(i)">
+                    Duplicate
+                  </button>
+
+                  <button type="button"
+                    class="danger-icon-button"
+                   (click)="removeFormQuestion(i)">
+                    ×
+                  </button>
+                </div>
               </div>
-            </div>
-            <div class="settings-option">
-              <div><strong>Compact Layout</strong><p>Reduce spacing to fit more information on screen.</p></div>
-              <label class="toggle-switch">
-                <input type="checkbox" [(ngModel)]="compactLayout" name="compactLayout" (ngModelChange)="saveSettings()" />
-                <span class="toggle-slider"></span>
+
+              <div class="form-field">
+                <label>Question *</label>
+                <input type="text"
+                  [(ngModel)]="question.question"
+                  [name]="'question' + question.id"
+                  placeholder="Enter your question" />
+              </div>
+
+              <div class="form-field">
+                <label>Description (optional)</label>
+                <input type="text"
+                  [(ngModel)]="question.description"
+                  [name]="'questionDescription' + question.id"
+                  placeholder="Add instructions" />
+              </div>
+
+              <div class="form-field">
+                <label>Question Type</label>
+                <select
+                  [(ngModel)]="question.type"
+                  [name]="'questionType' + question.id"
+                  (ngModelChange)="onQuestionTypeChange(i)">
+                  <option value="short-answer">Short Answer</option>
+                  <option value="paragraph">Paragraph</option>
+                  <option value="multiple-choice">Multiple Choice</option>
+                  <option value="checkboxes">Checkboxes</option>
+                  <option value="dropdown">Dropdown</option>
+                  <option value="date">Date</option>
+                  <option value="time">Time</option>
+                </select>
+              </div>
+
+              @if (
+                question.type === 'multiple-choice' ||
+                question.type === 'checkboxes' ||
+                question.type === 'dropdown'
+              ) {
+                <div class="question-options">
+                  <label>Options</label>
+
+                  @for (option of question.options; track $index; let j = $index) {
+                    <div class="question-option-row">
+                      <span class="option-marker">{{ j + 1 }}</span>
+
+                      <input type="text"
+                        [(ngModel)]="question.options[j]"
+                        [name]="'option' + question.id + j"
+                        placeholder="Option {{ j + 1 }}" />
+
+                      <button type="button"
+                        class="danger-icon-button"
+                        (click)="removeFormOption(question, j)">
+                        ×
+                      </button>
+                    </div>
+                  }
+
+                  <button type="button" class="text-button"
+                    (click)="addFormOption(question)">
+                    + Add option
+                  </button>
+                </div>
+              }
+
+              <label class="required-question-toggle">
+                <input type="checkbox"
+                  [(ngModel)]="question.required"
+                  [name]="'required' + question.id" />
+                Required question
               </label>
+
+            </article>
+          }
+
+          @if (formQuestions.length === 0) {
+            <div class="empty-state compact-empty">
+              <h3>No questions added</h3>
+              <p>Click Add Question to begin building your form.</p>
+            </div>
+          }
+
+          <!-- RECIPIENTS -->
+          <section class="form-recipient-section">
+            <h3>Send Form To Members</h3>
+
+            <div class="recipient-list">
+              @for (member of directoryMembers; track member.uid) {
+                <label class="recipient-item">
+                  <input type="checkbox"
+                    [checked]="selectedRecipients.includes(member.uid)"
+                    (change)="toggleRecipient(member.uid, $event)" />
+
+                  <span>
+                    {{ member.fullName }}
+                    <small>{{ member.email }}</small>
+                  </span>
+                </label>
+              }
+
+              @if (directoryMembers.length === 0) {
+                <p>No registered members available.</p>
+              }
             </div>
           </section>
 
-          <section class="content-card settings-section">
-            <div class="settings-section-heading">
-              <div class="settings-section-icon">♢</div>
-              <div><h3>Notifications</h3><p>Manage your notification preferences.</p></div>
-            </div>
-            <div class="settings-option">
-              <div><strong>Desktop Notifications</strong><p>Allow browser notifications where supported.</p></div>
-              <label class="toggle-switch">
-                <input type="checkbox" [(ngModel)]="desktopNotifications" name="desktopNotifications"
-                  (ngModelChange)="$event ? requestDesktopNotificationPermission() : saveSettings()" />
-                <span class="toggle-slider"></span>
-              </label>
-            </div>
-            <div class="settings-option">
-              <div><strong>Sound Notifications</strong><p>Enable sound notification preference.</p></div>
-              <label class="toggle-switch">
-                <input type="checkbox" [(ngModel)]="soundNotifications" name="soundNotifications" (ngModelChange)="saveSettings()" />
-                <span class="toggle-slider"></span>
-              </label>
-            </div>
-            <div class="settings-option">
-              <div><strong>Email Notifications</strong><p>Save your preference for future email notification integration.</p></div>
-              <label class="toggle-switch">
-                <input type="checkbox" [(ngModel)]="emailNotifications" name="emailNotifications" (ngModelChange)="saveSettings()" />
-                <span class="toggle-slider"></span>
-              </label>
-            </div>
-          </section>
+          <div class="form-actions">
+            <button type="button" class="primary-button"
+              (click)="saveAndSendForm()">
+              Save & Send Form
+            </button>
 
-          <section class="content-card settings-section">
-            <div class="settings-section-heading">
-              <div class="settings-section-icon">◎</div>
-              <div><h3>Regional Preferences</h3><p>Choose your preferred date format and language.</p></div>
-            </div>
-            <div class="settings-option">
-              <div><strong>Date Format</strong><p>Choose how dates are displayed in the workspace.</p></div>
-              <select [(ngModel)]="dateFormat" name="dateFormat" (ngModelChange)="saveSettings()">
-                <option value="DD/MM/YYYY">DD/MM/YYYY</option>
-                <option value="MM/DD/YYYY">MM/DD/YYYY</option>
-                <option value="YYYY-MM-DD">YYYY-MM-DD</option>
-              </select>
-            </div>
-            <div class="settings-option">
-              <div><strong>Language</strong><p>Choose your preferred interface language.</p></div>
-              <select [(ngModel)]="language" name="language" (ngModelChange)="saveSettings()">
-                <option value="English">English</option>
-                <option value="Hindi">Hindi</option>
-                <option value="Malayalam">Malayalam</option>
-              </select>
-            </div>
-          </section>
-
-          <div class="settings-note">
-            <span>ⓘ</span>
-            Your settings are saved in this browser. Email notifications and sound alerts are preferences only until their delivery functionality is connected.
+            <button type="button" class="secondary-button"
+              (click)="cancelFormBuilder()">
+              Cancel
+            </button>
           </div>
+
         </section>
       }
-    </section>
-  </main>
+    
+
+      <!-- CREATED FORMS -->
+      <section class="content-card created-forms-card">
+        <div class="section-heading">
+          <div>
+            <h3>Created Forms</h3>
+            <p>Forms you have created and sent.</p>
+          </div>
+        </div>
+
+        @if (createdForms.length === 0) {
+          <div class="empty-state compact-empty">
+            <p>No forms created yet.</p>
+          </div>
+        }
+
+        @for (form of createdForms; track form.id) {
+          <article class="form-item">
+            <div>
+              <h4>{{ form.title }}</h4>
+              <p>{{ form.description }}</p>
+              <small>Recipients: {{ form.recipientCount }}</small>
+              <small>Questions: {{ form.questions.length }}</small>
+            </div>
+          </article>
+        }
+      </section>
+    }
+
+    <!-- MEMBER RECEIVED FORMS -->
+    
+@if (isMember) {
+  <section class="content-card received-forms-card">
+
+    <h3>Forms Received</h3>
+    <p>Complete the forms sent to you.</p>
+
+    @if (responseNotice) {
+      <div class="form-notice">{{ responseNotice }}</div>
+    }
+
+    @if (!activeFormForResponse) {
+      @for (form of receivedForms; track form.id) {
+        <article class="form-item">
+          <div>
+            <h4>{{ form.title }}</h4>
+            <p>{{ form.description }}</p>
+            <small>Sent by: {{ form.senderName }}</small>
+          </div>
+
+          <button
+            type="button"
+            class="primary-button"
+            [disabled]="submittedFormIds.includes(form.id)"
+            (click)="openInternalForm(form)">
+            {{ submittedFormIds.includes(form.id)
+              ? 'Submitted'
+              : 'Fill Form' }}
+          </button>
+        </article>
+      }
+    }
+
+    @if (activeFormForResponse) {
+      <section class="form-response-card">
+
+        <h2>{{ activeFormForResponse.title }}</h2>
+        <p>{{ activeFormForResponse.description }}</p>
+
+        @for (
+          question of activeFormForResponse.questions;
+          track question.id;
+          let i = $index
+        ) {
+          <div class="form-field response-question">
+
+            <label>
+              {{ i + 1 }}. {{ question.question }}
+              @if (question.required) {
+                <span class="required-star">*</span>
+              }
+            </label>
+
+            @if (question.description) {
+              <small>{{ question.description }}</small>
+            }
+
+            @if (question.type === 'short-answer') {
+              <input
+                type="text"
+                [(ngModel)]="formAnswers[question.id]"
+                [name]="'response' + question.id"
+                placeholder="Your answer" />
+            }
+
+            @if (question.type === 'paragraph') {
+              <textarea
+                [(ngModel)]="formAnswers[question.id]"
+                [name]="'response' + question.id"
+                rows="4"
+                placeholder="Your answer"></textarea>
+            }
+
+            @if (question.type === 'multiple-choice') {
+              @for (option of question.options; track $index) {
+                <label class="response-option">
+                  <input
+                    type="radio"
+                    [name]="'response' + question.id"
+                    [value]="option"
+                    [(ngModel)]="formAnswers[question.id]" />
+                  {{ option }}
+                </label>
+              }
+            }
+
+            @if (question.type === 'checkboxes') {
+              @for (option of question.options; track $index) {
+                <label class="response-option">
+                  <input
+                    type="checkbox"
+                    [checked]="formAnswers[question.id]?.includes(option)"
+                    (change)="toggleFormAnswer(
+                      question.id,
+                      option,
+                      $any($event.target).checked
+                    )" />
+                  {{ option }}
+                </label>
+              }
+            }
+
+            @if (question.type === 'dropdown') {
+              <select
+                [(ngModel)]="formAnswers[question.id]"
+                [name]="'response' + question.id">
+                <option value="">Select an option</option>
+                @for (option of question.options; track $index) {
+                  <option [value]="option">{{ option }}</option>
+                }
+              </select>
+            }
+
+            @if (question.type === 'date') {
+              <input
+                type="date"
+                [(ngModel)]="formAnswers[question.id]"
+                [name]="'response' + question.id" />
+            }
+
+            @if (question.type === 'time') {
+              <input
+                type="time"
+                [(ngModel)]="formAnswers[question.id]"
+                [name]="'response' + question.id" />
+            }
+
+          </div>
+        }
+
+        <div class="form-actions">
+          <button
+            type="button"
+            class="primary-button"
+            [disabled]="submittingFormResponse"
+            (click)="submitInternalFormResponse()">
+            {{ submittingFormResponse
+              ? 'Submitting...'
+              : 'Submit Response' }}
+          </button>
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="closeInternalForm()">
+            Cancel
+          </button>
+        </div>
+      </section>
+    }
+
+  </section>
 }
 
-@if (showCreateProject) {
-  <div class="modal-backdrop" (click)="closeCreateProject()">
-    <section class="modal-card" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <div>
-          <span class="eyebrow">PROJECT MANAGEMENT</span>
+  </section>
+}
+
+          
+
+    </section>
+  </main>
+
+  @if (showCreateProject) {
+    <div class="modal-backdrop" (click)="closeCreateProject()">
+      <section class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div>
+            <span class="eyebrow">PROJECT MANAGEMENT</span>
           <h2>Create New Project</h2>
           <p>Add a project to your workspace.</p>
         </div>
@@ -1239,4 +1609,6 @@
       </form>
     </section>
   </div>
+}
+
 }

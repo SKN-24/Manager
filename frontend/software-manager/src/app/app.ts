@@ -113,6 +113,41 @@ interface ChatMessage {
   createdAt?: Date | null;
 }
 
+type FormQuestionType =
+  | 'short-answer'
+  | 'paragraph'
+  | 'multiple-choice'
+  | 'checkboxes'
+  | 'dropdown'
+  | 'date'
+  | 'time'
+  | 'file-upload';
+
+
+interface FormQuestion {
+  id: string;
+  question: string;
+  description: string;
+  type: FormQuestionType;
+  options: string[];
+  required: boolean;
+}
+
+interface WorkspaceForm {
+  id: string;
+  title: string;
+  description: string;
+  url: string;
+  questions: FormQuestion[];
+
+  senderUid: string;
+  senderName: string;
+
+  recipients: string[];
+  recipientCount: number;
+
+  createdAt?: any;
+}
 
 @Component({
   selector: 'app-root',
@@ -122,22 +157,27 @@ interface ChatMessage {
   styleUrl: './app.scss'
 })
 export class App implements OnDestroy {
+    deletingGroup = '';
 
   private storage = getStorage(getApp());
 
   constructor(
-    private zone: NgZone,
-    private cdr: ChangeDetectorRef,
-    private apiService: ApiService
-  ) {
-    this.loadSettings();
-    void this.initializeAuth();
+  private zone: NgZone,
+  private cdr: ChangeDetectorRef,
+  private apiService: ApiService
+) {
+  this.loadSettings();
+  if (typeof window !== 'undefined' && window.localStorage) {
+  this.googleFormUrl =
+    window.localStorage.getItem('googleFormUrl') || '';
+}
 
-    if (typeof window !== 'undefined') {
-      this.checkBackendConnection();
-    }
+  void this.initializeAuth();
+
+  if (typeof window !== 'undefined') {
+    this.checkBackendConnection();
   }
-
+}
 
   // =====================================================
   // FASTAPI BACKEND CONNECTION
@@ -222,7 +262,7 @@ export class App implements OnDestroy {
 
   currentUser: UserAccount | null = null;
 
-
+dateFormat: 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD' = 'DD/MM/YYYY';
   // =====================================================
   // NAVIGATION
   // =====================================================
@@ -238,7 +278,7 @@ export class App implements OnDestroy {
     'Communication',
     'Reports & Analytics',
     'Activity Log',
-    'Settings'
+    'Forms',
   ];
 
   setPage(page: string): void {
@@ -313,7 +353,6 @@ export class App implements OnDestroy {
   password: '',
   contactNumber: '',
   admissionNumber: '',
-  invitationCode: ''
 };
   loginForm = {
     email: '',
@@ -328,6 +367,469 @@ export class App implements OnDestroy {
   newProject = this.getEmptyProject();
   newTask = this.getEmptyTask();
 
+// =====================================================
+// WORKSPACE FORMS
+// =====================================================
+
+
+  // =====================================================
+  // WORKSPACE FORMS - QUESTION BUILDER
+  // =====================================================
+
+  showFormBuilder = false;
+
+  formTitle = 'Untitled Form';
+  formDescription = '';
+  googleFormUrl = '';
+
+  formQuestions: FormQuestion[] = [];
+// INTERNAL FORM RESPONSE SYSTEM
+
+activeFormForResponse: WorkspaceForm | null = null;
+
+formAnswers: { [questionId: string]: any } = {};
+
+submittingFormResponse = false;
+
+submittedFormIds: string[] = [];
+
+responseNotice = '';
+
+  selectedRecipients: string[] = [];
+
+  createdForms: WorkspaceForm[] = [];
+  receivedForms: WorkspaceForm[] = [];
+
+  formNotice = '';
+
+  private createdFormsListener?: () => void;
+  private receivedFormsListener?: () => void;
+
+  openFormBuilder(): void {
+    if (!this.isManager && !this.isAdmin) {
+      return;
+    }
+
+    this.formTitle = 'Untitled Form';
+    this.formDescription = '';
+    this.googleFormUrl = '';
+    this.formQuestions = [];
+    this.selectedRecipients = [];
+    this.formNotice = '';
+
+    this.showFormBuilder = true;
+  }
+
+  cancelFormBuilder(): void {
+    this.showFormBuilder = false;
+    this.formNotice = '';
+  }
+
+  addFormQuestion(): void {
+    this.formQuestions.push({
+      id: crypto.randomUUID(),
+      question: '',
+      description: '',
+      type: 'short-answer',
+      options: ['Option 1'],
+      required: false
+    });
+  }
+
+  removeFormQuestion(index: number): void {
+    this.formQuestions.splice(index, 1);
+  }
+
+  duplicateFormQuestion(index: number): void {
+    const question = this.formQuestions[index];
+
+    if (!question) {
+      return;
+    }
+
+    this.formQuestions.splice(index + 1, 0, {
+      ...question,
+      id: crypto.randomUUID(),
+      options: [...question.options]
+    });
+  }
+
+  onQuestionTypeChange(index: number): void {
+    const question = this.formQuestions[index];
+
+    if (!question) {
+      return;
+    }
+    
+
+    if (
+      ['multiple-choice', 'checkboxes', 'dropdown']
+        .includes(question.type)
+    ) {
+      if (!question.options.length) {
+        question.options = ['Option 1'];
+      }
+    } else {
+      question.options = [];
+    }
+  }
+  addFormOption(question: FormQuestion): void {
+  question.options.push('');
+}
+
+removeFormOption(question: FormQuestion, index: number): void {
+  if (index >= 0 && index < question.options.length) {
+    question.options.splice(index, 1);
+  }
+}
+
+  addQuestionOption(index: number): void {
+    const question = this.formQuestions[index];
+
+    if (!question) {
+      return;
+    }
+
+    question.options.push(
+      `Option ${question.options.length + 1}`
+    );
+  }
+
+  removeQuestionOption(
+    questionIndex: number,
+    optionIndex: number
+  ): void {
+    const question = this.formQuestions[questionIndex];
+
+    if (!question) {
+      return;
+    }
+
+    question.options.splice(optionIndex, 1);
+  }
+
+  toggleRecipient(uid: string, event: Event): void {
+    const input = event.target as HTMLInputElement;
+
+    if (input.checked) {
+      if (!this.selectedRecipients.includes(uid)) {
+        this.selectedRecipients.push(uid);
+      }
+    } else {
+      this.selectedRecipients =
+        this.selectedRecipients.filter(id => id !== uid);
+    }
+  }
+
+  async saveAndSendForm(): Promise<void> {
+    if (!this.isManager && !this.isAdmin) {
+      return;
+    }
+
+    if (!this.currentUser) {
+      this.formNotice = 'Please log in first.';
+      return;
+    }
+
+    const title = this.formTitle.trim();
+    const description = this.formDescription.trim();
+
+    if (!title) {
+      this.formNotice = 'Please enter the form title.';
+      return;
+    }
+
+    if (this.formQuestions.length === 0) {
+      this.formNotice = 'Please add at least one question.';
+      return;
+    }
+
+    if (
+      this.formQuestions.some(
+        question => !question.question.trim()
+      )
+    ) {
+      this.formNotice = 'Please enter all question titles.';
+      return;
+    }
+
+    if (this.selectedRecipients.length === 0) {
+      this.formNotice = 'Please select at least one member.';
+      return;
+    }
+
+    try {
+      await addDoc(collection(db, 'workspaceForms'), {
+        title,
+        description,
+        url: '',
+        questions: this.formQuestions.map(question => ({
+          ...question,
+          question: question.question.trim(),
+          description: question.description.trim(),
+          options: [...question.options]
+        })),
+
+        senderUid: this.currentUser.uid,
+        senderName: this.currentUser.fullName,
+
+        recipients: [...this.selectedRecipients],
+        recipientCount: this.selectedRecipients.length,
+
+        createdAt: serverTimestamp()
+      });
+
+      this.formNotice = 'Form saved and sent successfully!';
+      this.showFormBuilder = false;
+
+      this.formTitle = 'Untitled Form';
+      this.formDescription = '';
+      this.googleFormUrl = '';
+      this.formQuestions = [];
+      this.selectedRecipients = [];
+
+    } catch (error) {
+      console.error('Save and send form error:', error);
+
+      this.formNotice =
+        'Unable to save and send the form. Check Firestore permissions.';
+    }
+
+    this.cdr.detectChanges();
+  }
+
+  // OPEN INTERNAL FORM FOR MEMBER
+
+  openInternalForm(form: WorkspaceForm): void {
+    if (!this.isMember || !this.currentUser) {
+      return;
+    }
+
+    if (!form.recipients.includes(this.currentUser.uid)) {
+      this.responseNotice = 'You are not authorized to fill this form.';
+      return;
+    }
+
+    if (this.submittedFormIds.includes(form.id)) {
+      this.responseNotice = 'You have already submitted this form.';
+      return;
+    }
+
+    this.activeFormForResponse = form;
+    this.formAnswers = {};
+    this.responseNotice = '';
+
+    for (const question of form.questions) {
+      this.formAnswers[question.id] =
+        question.type === 'checkboxes' ? [] : '';
+    }
+  }
+
+  // CLOSE INTERNAL FORM
+
+  closeInternalForm(): void {
+    this.activeFormForResponse = null;
+    this.formAnswers = {};
+  }
+
+  // HANDLE CHECKBOX ANSWERS
+
+  toggleFormAnswer(
+    questionId: string,
+    option: string,
+    checked: boolean
+  ): void {
+    const currentAnswers: string[] =
+      this.formAnswers[questionId] || [];
+
+    if (checked) {
+      if (!currentAnswers.includes(option)) {
+        this.formAnswers[questionId] =
+          [...currentAnswers, option];
+      }
+    } else {
+      this.formAnswers[questionId] =
+        currentAnswers.filter(item => item !== option);
+    }
+  }
+
+  // SUBMIT FORM RESPONSE
+
+  async submitInternalFormResponse(): Promise<void> {
+    const form = this.activeFormForResponse;
+
+    if (!form || !this.currentUser || this.submittingFormResponse) {
+      return;
+    }
+
+    if (
+      !this.isMember ||
+      !form.recipients.includes(this.currentUser.uid)
+    ) {
+      this.responseNotice = 'You are not authorized to submit this form.';
+      return;
+    }
+
+    if (this.submittedFormIds.includes(form.id)) {
+      this.responseNotice = 'You have already submitted this form.';
+      return;
+    }
+
+    for (const question of form.questions) {
+      const answer = this.formAnswers[question.id];
+
+      if (
+        question.required &&
+        (
+          answer === '' ||
+          answer === null ||
+          answer === undefined ||
+          (Array.isArray(answer) && answer.length === 0)
+        )
+      ) {
+        this.responseNotice =
+          `Please answer the required question: ${question.question}`;
+        return;
+      }
+    }
+
+    this.submittingFormResponse = true;
+    this.responseNotice = '';
+
+    try {
+      await addDoc(
+        collection(db, 'workspaceFormResponses'),
+        {
+          formId: form.id,
+          formTitle: form.title,
+          respondentUid: this.currentUser.uid,
+          respondentName: this.currentUser.fullName,
+          answers: { ...this.formAnswers },
+          submittedAt: serverTimestamp()
+        }
+      );
+
+      this.submittedFormIds.push(form.id);
+
+      this.responseNotice = 'Response submitted successfully!';
+
+      this.closeInternalForm();
+
+    } catch (error) {
+      console.error('Form response submission error:', error);
+
+      this.responseNotice =
+        'Unable to submit your response. Please try again.';
+    } finally {
+      this.submittingFormResponse = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  openGoogleFormUrl(url: string): void {
+    if (!url || !url.startsWith('https://')) {
+      alert('Invalid Google Form URL.');
+      return;
+    }
+
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  private startFormsListeners(): void {
+    this.createdFormsListener?.();
+    this.receivedFormsListener?.();
+
+    this.createdForms = [];
+    this.receivedForms = [];
+
+    if (!this.currentUser) {
+      return;
+    }
+
+    if (this.isManager || this.isAdmin) {
+      const createdQuery = query(
+        collection(db, 'workspaceForms'),
+        where('senderUid', '==', this.currentUser.uid)
+      );
+
+      this.createdFormsListener = onSnapshot(
+        createdQuery,
+        snapshot => {
+          this.zone.run(() => {
+            this.createdForms = snapshot.docs.map(item => {
+              const data = item.data();
+
+              return {
+                id: item.id,
+                title: data['title'] || '',
+                description: data['description'] || '',
+                url: data['url'] || '',
+                questions: data['questions'] || [],
+                senderUid: data['senderUid'] || '',
+                senderName: data['senderName'] || '',
+                recipients: data['recipients'] || [],
+                recipientCount: data['recipientCount'] || 0,
+                createdAt: data['createdAt'] || null
+              };
+            });
+
+            this.cdr.detectChanges();
+          });
+        },
+        error => {
+          console.error('Created forms listener error:', error);
+        }
+      );
+    }
+
+    if (this.isMember) {
+      const receivedQuery = query(
+        collection(db, 'workspaceForms'),
+        where(
+          'recipients',
+          'array-contains',
+          this.currentUser.uid
+        )
+      );
+
+      this.receivedFormsListener = onSnapshot(
+        receivedQuery,
+        snapshot => {
+          this.zone.run(() => {
+            this.receivedForms = snapshot.docs.map(item => {
+              const data = item.data();
+
+              return {
+                id: item.id,
+                title: data['title'] || '',
+                description: data['description'] || '',
+                url: data['url'] || '',
+                questions: data['questions'] || [],
+                senderUid: data['senderUid'] || '',
+                senderName: data['senderName'] || '',
+                recipients: data['recipients'] || [],
+                recipientCount: data['recipientCount'] || 0,
+                createdAt: data['createdAt'] || null
+              };
+            });
+
+            this.cdr.detectChanges();
+          });
+        },
+        error => {
+          console.error('Received forms listener error:', error);
+        }
+      );
+    }
+  }
+
+  private stopFormsListeners(): void {
+    this.createdFormsListener?.();
+    this.receivedFormsListener?.();
+
+    this.createdFormsListener = undefined;
+    this.receivedFormsListener = undefined;
+  }
 
   // =====================================================
   // ROLE HELPERS
@@ -756,138 +1258,8 @@ export class App implements OnDestroy {
   }
 
 
-  // =====================================================
-  // SETTINGS
-  // =====================================================
-
-  theme: 'dark' | 'light' = 'dark';
-
-  compactLayout = false;
-
-  desktopNotifications = true;
-  soundNotifications = false;
-  emailNotifications = false;
-
-  dateFormat = 'DD/MM/YYYY';
-  language = 'English';
-
-  private loadSettings(): void {
-    if (typeof localStorage === 'undefined') {
-      return;
-    }
-
-    try {
-      const saved = localStorage.getItem(
-        'softwareManagerSettings'
-      );
-
-      if (saved) {
-        const settings = JSON.parse(saved);
-
-        this.theme =
-          settings.theme === 'light' ? 'light' : 'dark';
-
-        this.compactLayout =
-          !!settings.compactLayout;
-
-        this.desktopNotifications =
-          settings.desktopNotifications ?? true;
-
-        this.soundNotifications =
-          !!settings.soundNotifications;
-
-        this.emailNotifications =
-          !!settings.emailNotifications;
-
-        this.dateFormat =
-          settings.dateFormat || 'DD/MM/YYYY';
-
-        this.language =
-          settings.language || 'English';
-      }
-    } catch (error) {
-      console.warn('Could not load saved settings.', error);
-    }
-
-    this.applyTheme();
-  }
-
-  saveSettings(): void {
-    const settings = {
-      theme: this.theme,
-      compactLayout: this.compactLayout,
-      desktopNotifications: this.desktopNotifications,
-      soundNotifications: this.soundNotifications,
-      emailNotifications: this.emailNotifications,
-      dateFormat: this.dateFormat,
-      language: this.language
-    };
-
-    try {
-      localStorage.setItem(
-        'softwareManagerSettings',
-        JSON.stringify(settings)
-      );
-    } catch (error) {
-      console.warn('Could not save settings.', error);
-    }
-
-    this.applyTheme();
-  }
-
-  setTheme(theme: 'dark' | 'light'): void {
-    this.theme = theme;
-    this.saveSettings();
-  }
-
-  private applyTheme(): void {
-    if (typeof document === 'undefined') {
-      return;
-    }
-
-    document.documentElement.setAttribute(
-      'data-theme',
-      this.theme
-    );
-
-    document.documentElement.setAttribute(
-      'data-density',
-      this.compactLayout ? 'compact' : 'comfortable'
-    );
-
-    document.body.classList.toggle(
-      'compact-layout',
-      this.compactLayout
-    );
-  }
-
-  async requestDesktopNotificationPermission(): Promise<void> {
-    if (
-      typeof window === 'undefined' ||
-      !('Notification' in window)
-    ) {
-      this.chatError =
-        'Browser notifications are not supported.';
-      return;
-    }
-
-    try {
-      const permission =
-        await Notification.requestPermission();
-
-      this.desktopNotifications =
-        permission === 'granted';
-
-      this.saveSettings();
-    } catch (error) {
-      console.error(
-        'Notification permission error:',
-        error
-      );
-    }
-  }
-
-
+  
+  
   // =====================================================
   // COMMUNICATION CENTER
   // =====================================================
@@ -1442,6 +1814,7 @@ export class App implements OnDestroy {
         this.loading = false;
 
         this.cdr.detectChanges();
+        
       });
     }
   }
@@ -1611,6 +1984,7 @@ export class App implements OnDestroy {
     } else {
       this.teamMembers = [];
     }
+      this.startFormsListeners();
   }
 
   private stopDataListeners(): void {
@@ -1621,6 +1995,7 @@ export class App implements OnDestroy {
     this.projectListener = undefined;
     this.taskListener = undefined;
     this.userListener = undefined;
+    this.stopFormsListeners();
   }
 
 
@@ -1674,7 +2049,9 @@ switchAuthMode(mode: 'register' | 'login'): void {
   // REGISTER MEMBER
   // =====================================================
 
-  async registerAccount(): Promise<void> {
+  
+
+async registerAccount(): Promise<void> {
   this.authError = '';
   this.authSuccess = '';
 
@@ -1695,34 +2072,39 @@ switchAuthMode(mode: 'register' | 'login'): void {
   const password = this.registerForm.password;
   const contact = this.registerForm.contactNumber.trim();
   const admission = this.registerForm.admissionNumber.trim();
-  const invitationCode = this.registerForm.invitationCode.trim();
 
-  if (!name || !email || !password || !contact || !admission) {
+  const isAdmin = this.selectedRole === 'Admin';
+
+  // Validate required fields
+  if (!name || !email || !password) {
     this.authError = 'Please fill in all required fields.';
     return;
   }
 
+  // Validate contact and admission details
+  if (!isAdmin && (!contact || !admission)) {
+    this.authError =
+      'Please fill in your contact number and admission number.';
+    return;
+  }
+
+  // Validate email
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     this.authError = 'Please enter a valid email address.';
     return;
   }
 
+  // Validate password
   if (password.length < 8) {
-    this.authError = 'Password must contain at least 8 characters.';
+    this.authError =
+      'Password must contain at least 8 characters.';
     return;
   }
 
-  if (!/^[0-9]{10}$/.test(contact)) {
-    this.authError = 'Enter a valid 10-digit contact number.';
-    return;
-  }
-
-  if (
-    (this.selectedRole === 'Software Manager' ||
-      this.selectedRole === 'Admin') &&
-    !invitationCode
-  ) {
-    this.authError = 'An invitation code is required for this role.';
+  // Validate contact number
+  if (!isAdmin && !/^[0-9]{10}$/.test(contact)) {
+    this.authError =
+      'Enter a valid 10-digit contact number.';
     return;
   }
 
@@ -1733,6 +2115,7 @@ switchAuthMode(mode: 'register' | 'login'): void {
   let createdUser: User | null = null;
 
   try {
+    // STEP 1: Create Firebase account FIRST
     const credential = await createUserWithEmailAndPassword(
       auth,
       email,
@@ -1741,27 +2124,36 @@ switchAuthMode(mode: 'register' | 'login'): void {
 
     createdUser = credential.user;
 
+    // STEP 2: Ensure Firebase user is authenticated
+    await credential.user.getIdToken(true);
+
+    // STEP 3: Register the authenticated user with FastAPI
     await this.apiService.post('/api/auth/register', {
       fullName: name,
-      contactNumber: contact,
-      admissionNumber: admission,
-      selectedRole: this.selectedRole,
-      invitationCode: invitationCode || null
+      contactNumber: isAdmin ? '' : contact,
+      admissionNumber: isAdmin ? '' : admission,
+      selectedRole: this.selectedRole
     });
 
+    // STEP 4: Load the user's Firestore profile
     this.creatingProfile = false;
     this.profileLoadingUid = '';
 
     await this.loadUserProfile(credential.user);
 
+    // STEP 5: Reset registration form
     this.resetRegisterForm();
 
   } catch (error: any) {
-    console.error('Registration error:', error);
+   console.error('Registration error status:', error.status);
+console.error('Registration error message:', error.error);
+console.error('Registration error detail:', error.error?.detail);
+alert(error.error?.detail || JSON.stringify(error.error));
 
     this.creatingProfile = false;
     this.profileLoadingUid = '';
 
+    // Remove Firebase account if registration failed
     if (
       createdUser &&
       auth.currentUser?.uid === createdUser.uid
@@ -1781,9 +2173,11 @@ switchAuthMode(mode: 'register' | 'login'): void {
     let message = 'Registration failed. Please try again.';
 
     if (error.code === 'auth/email-already-in-use') {
-      message = 'This email is already registered. Please log in.';
+      message =
+        'This email is already registered. Please log in.';
     } else if (error.code === 'auth/weak-password') {
-      message = 'Please choose a stronger password.';
+      message =
+        'Please choose a stronger password.';
     } else if (error.error?.detail) {
       message = error.error.detail;
     } else if (error.message) {
@@ -1797,6 +2191,7 @@ switchAuthMode(mode: 'register' | 'login'): void {
     });
   }
 }
+
 
   // =====================================================
   // LOGIN
@@ -1934,7 +2329,6 @@ switchAuthMode(mode: 'register' | 'login'): void {
     password: '',
     contactNumber: '',
     admissionNumber: '',
-    invitationCode: ''
   };
 }
 
@@ -2050,7 +2444,68 @@ switchAuthMode(mode: 'register' | 'login'): void {
     this.cdr.detectChanges();
   }
 
+ // =====================================================
+  // GROUP MANAGEMENT - DELETE GROUP
+  // =====================================================
 
+  async deleteGroup(groupName: string): Promise<void> {
+    if (!this.isManager || !groupName || this.deletingGroup) {
+      return;
+    }
+
+    const groupTasks = this.tasks.filter(
+      task =>
+        task.groupName.trim().toLowerCase() ===
+        groupName.trim().toLowerCase()
+    );
+
+    if (groupTasks.length === 0) {
+      this.authError = 'No tasks found for this group.';
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${groupName}" and all ${groupTasks.length} tasks belonging to it? This action cannot be undone.`
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    this.deletingGroup = groupName;
+    this.authError = '';
+
+    try {
+      for (const task of groupTasks) {
+        await this.apiService.delete(
+          `/api/tasks/${encodeURIComponent(task.id)}`
+        );
+      }
+
+      if (this.selectedChatGroup === groupName) {
+        this.stopChatListener();
+        this.selectedChatGroup = '';
+      }
+
+      await this.loadTasksFromApi();
+
+    } catch (error) {
+      console.error('Error deleting group:', error);
+
+      this.authError =
+        'Unable to completely delete this group. Please refresh and check the remaining tasks.';
+
+      try {
+        await this.loadTasksFromApi();
+      } catch (reloadError) {
+        console.error('Error refreshing tasks:', reloadError);
+      }
+
+    } finally {
+      this.deletingGroup = '';
+      this.cdr.detectChanges();
+    }
+  }
   // =====================================================
   // TASK MANAGEMENT - FASTAPI
   // =====================================================
@@ -2330,29 +2785,29 @@ switchAuthMode(mode: 'register' | 'login'): void {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
-  formatDate(dateValue: string): string {
-    if (!dateValue) {
-      return 'Not set';
-    }
-
-    const parts = dateValue.split('-');
-
-    if (parts.length !== 3) {
-      return dateValue;
-    }
-
-    const [year, month, day] = parts;
-
-    if (this.dateFormat === 'MM/DD/YYYY') {
-      return `${month}/${day}/${year}`;
-    }
-
-    if (this.dateFormat === 'YYYY-MM-DD') {
-      return `${year}-${month}-${day}`;
-    }
-
-    return `${day}/${month}/${year}`;
+ formatDate(dateValue: string): string {
+  if (!dateValue) {
+    return 'Not set';
   }
+
+  const parts = dateValue.split('-');
+
+  if (parts.length !== 3) {
+    return dateValue;
+  }
+
+  const [year, month, day] = parts;
+
+  if (this.dateFormat === 'MM/DD/YYYY') {
+    return `${month}/${day}/${year}`;
+  }
+
+  if (this.dateFormat === 'YYYY-MM-DD') {
+    return `${year}-${month}-${day}`;
+  }
+
+  return `${day}/${month}/${year}`;
+}
 
   formatMessageTime(
     date: Date | null | undefined
@@ -2417,7 +2872,33 @@ switchAuthMode(mode: 'register' | 'login'): void {
       deadline: ''
     };
   }
+// =====================================================
+// SETTINGS
+// =====================================================
 
+loadSettings(): void {
+  if (typeof localStorage === 'undefined') {
+    return;
+  }
+
+  const savedDateFormat = localStorage.getItem('dateFormat');
+
+  if (
+    savedDateFormat === 'DD/MM/YYYY' ||
+    savedDateFormat === 'MM/DD/YYYY' ||
+    savedDateFormat === 'YYYY-MM-DD'
+  ) {
+    this.dateFormat = savedDateFormat;
+  }
+}
+
+saveDateFormat(format: 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD'): void {
+  this.dateFormat = format;
+
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem('dateFormat', format);
+  }
+}
 
   // =====================================================
   // CLEANUP
