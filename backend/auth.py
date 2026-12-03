@@ -32,8 +32,6 @@ class RegistrationRequest(BaseModel):
     contactNumber: str = ""
     admissionNumber: str = ""
     selectedRole: Literal["Software Manager", "Admin", "Member"]
-    invitationCode: Optional[str] = None
-
 
 # ==========================================
 # HELPERS
@@ -90,7 +88,7 @@ def get_firebase_user(authorization: Optional[str]):
 
 # ==========================================
 # CREATE PRIVILEGED ACCOUNT INVITATION
-# Software Manager only
+# SOFTWARE MANAGER ONLY
 # ==========================================
 
 @router.post("/invitations")
@@ -109,6 +107,7 @@ def create_invitation(
         )
 
     try:
+        # Generate secure one-time invitation code.
         code = secrets.token_urlsafe(32)
         code_hash = hash_invitation_code(code)
 
@@ -130,7 +129,10 @@ def create_invitation(
 
         return {
             "status": "success",
-            "message": "Invitation created. Share this code only with the intended person.",
+            "message": (
+                "Invitation created. Share this code "
+                "only with the intended person."
+            ),
             "email": email,
             "role": request.role,
             "invitationCode": code,
@@ -146,8 +148,15 @@ def create_invitation(
 
 # ==========================================
 # COMPLETE ACCOUNT REGISTRATION
-# Members can self-register.
-# Admins and Software Managers need invitations.
+#
+# ADMIN:
+# Name, Email, Password
+#
+# SOFTWARE MANAGER:
+# Name, Email, Password
+#
+# MEMBER:
+# Name, Email, Password, Contact, Admission
 # ==========================================
 
 @router.post("/register")
@@ -171,129 +180,60 @@ def complete_registration(
             detail="Full name is required."
         )
 
+    # Members must provide contact and admission details.
+    if selected_role == "Member":
+
+        if not contact:
+            raise HTTPException(
+                status_code=400,
+                detail="Contact number is required."
+            )
+
+        if not admission:
+            raise HTTPException(
+                status_code=400,
+                detail="College admission number is required."
+            )
+
+        if not contact.isdigit() or len(contact) != 10:
+            raise HTTPException(
+                status_code=400,
+                detail="Enter a valid 10-digit contact number."
+            )
+
     user_ref = db.collection("users").document(uid)
 
     # Prevent overwriting an existing profile.
     if user_ref.get().exists:
         raise HTTPException(
             status_code=409,
-            detail="A profile already exists for this account. Please log in."
+            detail=(
+                "A profile already exists for this account. "
+                "Please log in."
+            )
         )
 
-    role = "Member"
-    invitation_ref = None
+    # Assign the selected role.
+    role = selected_role
 
-    # ======================================
-    # MEMBER REGISTRATION
-    # ======================================
-
-    if selected_role == "Member":
-
-        if request.invitationCode:
-            raise HTTPException(
-                status_code=400,
-                detail="Members do not need an invitation code."
-            )
-
-        role = "Member"
-
-    # ======================================
-    # MANAGER / ADMIN REGISTRATION
-    # ======================================
-
-    else:
-
-        if not request.invitationCode or not request.invitationCode.strip():
-            raise HTTPException(
-                status_code=403,
-                detail="A valid invitation code is required for this role."
-            )
-
-        code = request.invitationCode.strip()
-        code_hash = hash_invitation_code(code)
-
-        invitation_ref = (
-            db.collection("role_invitations")
-            .document(code_hash)
-        )
-
-        invitation_snapshot = invitation_ref.get()
-
-        if not invitation_snapshot.exists:
-            raise HTTPException(
-                status_code=403,
-                detail="Invalid invitation code."
-            )
-
-        invitation = invitation_snapshot.to_dict() or {}
-
-        if invitation.get("used"):
-            raise HTTPException(
-                status_code=403,
-                detail="This invitation has already been used."
-            )
-
-        invited_email = (
-            invitation.get("email") or ""
-        ).strip().lower()
-
-        if invited_email != email:
-            raise HTTPException(
-                status_code=403,
-                detail="This invitation was created for a different email address."
-            )
-
-        expires_at = normalize_datetime(
-            invitation.get("expiresAt")
-        )
-
-        if (
-            not expires_at or
-            expires_at <= datetime.now(timezone.utc)
-        ):
-            raise HTTPException(
-                status_code=403,
-                detail="This invitation has expired."
-            )
-
-        invited_role = invitation.get("role")
-
-        if invited_role not in {
-            "Software Manager",
-            "Admin"
-        }:
-            raise HTTPException(
-                status_code=403,
-                detail="This invitation has an invalid role."
-            )
-
-        # Critical role verification.
-        if invited_role != selected_role:
-            raise HTTPException(
-                status_code=403,
-                detail="The selected role does not match your invitation."
-            )
-
-        role = invited_role
-
-    # ======================================
-    # PROFILE DATA
-    # ======================================
-
+    # Prepare profile data.
     profile_data = {
         "fullName": full_name,
         "email": email,
         "role": role,
-        "contactNumber": contact,
-        "admissionNumber": admission,
+
+        "contactNumber": (
+            contact if role == "Member" else ""
+        ),
+
+        "admissionNumber": (
+            admission if role == "Member" else ""
+        ),
+
         "createdAt": datetime.now(timezone.utc)
     }
 
-    # ======================================
-    # ATOMIC PROFILE CREATION
-    # AND INVITATION CONSUMPTION
-    # ======================================
-
+    # Save profile using a Firestore transaction.
     transaction = db.transaction()
 
     @firestore.transactional
@@ -307,66 +247,6 @@ def complete_registration(
             raise HTTPException(
                 status_code=409,
                 detail="A profile already exists for this account."
-            )
-
-        if invitation_ref:
-
-            current_invitation = invitation_ref.get(
-                transaction=transaction
-            )
-
-            if not current_invitation.exists:
-                raise HTTPException(
-                    status_code=403,
-                    detail="Invitation no longer exists."
-                )
-
-            current_data = current_invitation.to_dict() or {}
-
-            current_email = (
-                current_data.get("email") or ""
-            ).strip().lower()
-
-            current_role = current_data.get("role")
-
-            current_expiry = normalize_datetime(
-                current_data.get("expiresAt")
-            )
-
-            if current_data.get("used"):
-                raise HTTPException(
-                    status_code=403,
-                    detail="This invitation has already been used."
-                )
-
-            if current_email != email:
-                raise HTTPException(
-                    status_code=403,
-                    detail="Invitation email does not match."
-                )
-
-            if current_role != selected_role:
-                raise HTTPException(
-                    status_code=403,
-                    detail="Invitation role does not match."
-                )
-
-            if (
-                not current_expiry or
-                current_expiry <= datetime.now(timezone.utc)
-            ):
-                raise HTTPException(
-                    status_code=403,
-                    detail="This invitation has expired."
-                )
-
-            transaction.update(
-                invitation_ref,
-                {
-                    "used": True,
-                    "usedBy": uid,
-                    "usedAt": datetime.now(timezone.utc)
-                }
             )
 
         transaction.set(
@@ -391,5 +271,8 @@ def complete_registration(
     except Exception as error:
         raise HTTPException(
             status_code=500,
-            detail=f"Registration could not be completed: {str(error)}"
+            detail=(
+                "Registration could not be completed: "
+                f"{str(error)}"
+            )
         )
