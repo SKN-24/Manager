@@ -153,6 +153,22 @@
     maxlength="10"
     required
   />
+  @if (selectedRole === 'Member') {
+  <label>Group No.</label>
+  <select
+    name="registerGroupNo"
+    [(ngModel)]="registerForm.groupNo"
+    required
+  >
+    <option value="">Select your group</option>
+    <option value="2">Group 2</option>
+    <option value="5">Group 5</option>
+    <option value="8">Group 8</option>
+    <option value="11">Group 11</option>
+    <option value="14">Group 14</option>
+    <option value="17">Group 17</option>
+  </select>
+}
 
  
 }
@@ -275,6 +291,7 @@
           @case ('Activity Log') { ◷ }
           @case ('Google Forms') { ▤ }
           @case ('Forms') { 📋 }
+          @case ('Members Allocation') { ▦ }
         }
       </span>
 
@@ -812,6 +829,109 @@
           }
         </section>
       }
+      @if (activePage === 'Members Allocation') {
+  <section class="page-content allocation-page">
+
+    @if (isAdmin || isManager) {
+      <div class="allocation-header">
+        <div>
+          <h2>Members Allocation</h2>
+          <p>Track member assignments, projects, tasks and completion.</p>
+        </div>
+
+        <span class="allocation-count">
+          {{ allocationRows.length }} Assignments
+        </span>
+      </div>
+
+      <div class="allocation-table-shell">
+        @if (allocationRows.length > 0) {
+          <div class="allocation-table-scroll">
+            <table class="allocation-table">
+              <thead>
+                <tr>
+                  <th>Member Name</th>
+                  <th>GRP No.</th>
+                  <th>Allocated Group</th>
+                  <th>Allocated Project</th>
+                  <th>Allocated Task</th>
+                  <th>Completion</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                @for (row of allocationRows; track row.taskId) {
+                  <tr>
+                    <td>
+                      <div class="allocation-member">
+                        <span class="allocation-avatar">
+                          {{ row.memberName.charAt(0).toUpperCase() }}
+                        </span>
+                        <strong>{{ row.memberName }}</strong>
+                      </div>
+                    </td>
+
+                    <td>
+                      <span class="allocation-group-number">
+                        {{ row.groupNo }}
+                      </span>
+                    </td>
+
+                    <td>{{ row.groupName }}</td>
+
+                    <td>{{ row.projectName }}</td>
+
+                    <td>
+                      <div class="allocation-task">
+                        <strong>{{ row.taskName }}</strong>
+
+                        <span
+                          class="task-status"
+                          [class.status-done]="row.status === 'Done'"
+                          [class.status-progress]="row.status === 'In Progress'"
+                          [class.status-todo]="row.status === 'To Do'">
+                          {{ row.status }}
+                        </span>
+                      </div>
+                    </td>
+
+                    <td>
+                      <div class="allocation-progress">
+                        <div class="allocation-progress-top">
+                          <span>{{ row.status }}</span>
+                          <strong>{{ row.progress }}%</strong>
+                        </div>
+
+                        <div class="allocation-progress-track">
+                          <div
+                            class="allocation-progress-fill"
+                            [class.fill-done]="row.status === 'Done'"
+                            [class.fill-progress]="row.status === 'In Progress'"
+                            [class.fill-todo]="row.status === 'To Do'"
+                            [style.width.%]="row.progress">
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <div class="allocation-empty">
+            No member task allocations available yet.
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="allocation-empty">
+        You do not have permission to view member allocations.
+      </div>
+    }
+
+  </section>
+}
 
       @if (activePage === 'Communication') {
         <section class="page-content communication-page">

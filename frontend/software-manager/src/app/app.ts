@@ -270,16 +270,17 @@ dateFormat: 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD' = 'DD/MM/YYYY';
   activePage = 'Overview';
 
   readonly navigationItems = [
-    'Overview',
-    'Projects',
-    'My Groups',
-    'All Tasks',
-    'Team Directory',
-    'Communication',
-    'Reports & Analytics',
-    'Activity Log',
-    'Forms',
-  ];
+  'Overview',
+  'Projects',
+  'My Groups',
+  'All Tasks',
+  'Team Directory',
+  'Members Allocation',
+  'Communication',
+  'Reports & Analytics',
+  'Activity Log',
+  'Forms',
+];
 
   setPage(page: string): void {
     if (!this.navigationItems.includes(page)) {
@@ -309,22 +310,22 @@ dateFormat: 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD' = 'DD/MM/YYYY';
   get pageTitle(): string {
     return this.activePage;
   }
+get pageDescription(): string {
+  const descriptions: Record<string, string> = {
+    'Overview': 'Your project workspace at a glance.',
+    'Projects': 'Manage and monitor your projects.',
+    'My Groups': 'View groups created through task assignments.',
+    'All Tasks': 'Track tasks and their current progress.',
+    'Team Directory': 'View your project team members.',
+    'Members Allocation': 'View member assignments, allocated projects, tasks and completion progress.',
+    'Communication': 'Chat and share updates with your groups.',
+    'Reports & Analytics': 'Explore project progress and performance.',
+    'Activity Log': 'Recent task activity.',
+    'Settings': 'Customize your workspace preferences.'
+  };
 
-  get pageDescription(): string {
-    const descriptions: Record<string, string> = {
-      'Overview': 'Your project workspace at a glance.',
-      'Projects': 'Manage and monitor your projects.',
-      'My Groups': 'View groups created through task assignments.',
-      'All Tasks': 'Track tasks and their current progress.',
-      'Team Directory': 'View your project team members.',
-      'Communication': 'Chat and share updates with your groups.',
-      'Reports & Analytics': 'Explore project progress and performance.',
-      'Activity Log': 'Review recent task activity.',
-      'Settings': 'Customize your workspace preferences.'
-    };
-
-    return descriptions[this.activePage] || '';
-  }
+  return descriptions[this.activePage] || '';
+}
 
 
   // =====================================================
@@ -353,6 +354,7 @@ dateFormat: 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD' = 'DD/MM/YYYY';
   password: '',
   contactNumber: '',
   admissionNumber: '',
+  groupNo: '',
 };
   loginForm = {
     email: '',
@@ -1049,7 +1051,69 @@ removeFormOption(question: FormQuestion, index: number): void {
       : 'Available';
   }
 
+get allocationRows(): {
+  taskId: string;
+  memberName: string;
+  groupNo: string;
+  groupName: string;
+  projectName: string;
+  taskName: string;
+  status: ProjectTask['status'];
+  progress: number;
+}[] {
+  return this.tasks
+    .filter(task => !!task.assignedToUid)
+    .map(task => {
+      const member = this.teamMembers.find(
+        user => user.uid === task.assignedToUid
+      );
 
+      const progress =
+        task.status === 'Done' ? 100 :
+        task.status === 'In Progress' ? 50 : 0;
+
+      return {
+        taskId: task.id,
+        memberName:
+          task.assignedToName ||
+          member?.fullName ||
+          'Unknown Member',
+
+        groupNo: this.extractGroupNumber(task.groupName),
+
+        groupName: task.groupName || 'Not assigned',
+
+        projectName:
+          this.projects.find(
+            project => project.id === task.projectId
+          )?.name || 'Not assigned',
+
+        taskName: task.title || 'Untitled Task',
+
+        status: task.status,
+
+        progress
+      };
+    });
+}
+
+extractGroupNumber(groupName: string): string {
+  if (!groupName) {
+    return '—';
+  }
+
+  const match = groupName.match(
+    /\b(?:group|grp)\s*[-#:]?\s*(\d+)\b/i
+  );
+
+  if (match) {
+    return match[1];
+  }
+
+  const numberOnly = groupName.match(/^\s*(\d+)\s*$/);
+
+  return numberOnly ? numberOnly[1] : '—';
+}
   // =====================================================
   // TASK FILTERING
   // =====================================================
@@ -2127,14 +2191,15 @@ async registerAccount(): Promise<void> {
     // STEP 2: Ensure Firebase user is authenticated
     await credential.user.getIdToken(true);
 
-    // STEP 3: Register the authenticated user with FastAPI
-    await this.apiService.post('/api/auth/register', {
-      fullName: name,
-      contactNumber: isAdmin ? '' : contact,
-      admissionNumber: isAdmin ? '' : admission,
-      selectedRole: this.selectedRole
-    });
-
+   await this.apiService.post('/api/auth/register', {
+  fullName: name,
+  contactNumber: isAdmin ? '' : contact,
+  admissionNumber: isAdmin ? '' : admission,
+  groupNo: this.selectedRole === 'Member'
+    ? this.registerForm.groupNo
+    : '',
+  selectedRole: this.selectedRole
+});
     // STEP 4: Load the user's Firestore profile
     this.creatingProfile = false;
     this.profileLoadingUid = '';
@@ -2329,6 +2394,7 @@ alert(error.error?.detail || JSON.stringify(error.error));
     password: '',
     contactNumber: '',
     admissionNumber: '',
+    groupNo: '',
   };
 }
 
