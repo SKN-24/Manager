@@ -132,18 +132,35 @@ def complete_registration(
         "role": selected_role,
         "groupNo": group_no if selected_role == "Member" else ""
     }
-
 @router.delete("/members/{uid}")
 async def delete_member(
     uid: str,
-   current_user: dict = Depends(require_roles("Software Manager", "Admin"))
+    current_user=Depends(require_roles("Software Manager", "Admin"))
 ):
     try:
-        auth.delete_user(uid)
+        target_user = db.collection("users").document(uid).get()
 
+        if not target_user.exists:
+            raise HTTPException(
+                status_code=404,
+                detail="Member not found."
+            )
+
+        target_data = target_user.to_dict() or {}
+
+        if target_data.get("role") != "Member":
+            raise HTTPException(
+                status_code=403,
+                detail="Only members can be deleted."
+            )
+
+        auth.delete_user(uid)
         db.collection("users").document(uid).delete()
 
         return {"message": "Member deleted successfully"}
+
+    except HTTPException:
+        raise
 
     except Exception as e:
         raise HTTPException(
