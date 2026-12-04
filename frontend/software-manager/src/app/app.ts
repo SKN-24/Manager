@@ -1,4 +1,4 @@
-
+import { AiStudio } from './ai-studio/ai-studio';
 import { ApiService } from './api.service';
 import type { BackendHealth } from './api.service';
 
@@ -152,12 +152,15 @@ interface WorkspaceForm {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, AiStudio],
   templateUrl: './app.html',
   styleUrl: './app.scss'
+  
 })
 export class App implements OnDestroy {
-    deletingGroup = '';
+  mobileSidebarOpen = false;
+
+  deletingGroup = '';
 
   private storage = getStorage(getApp());
 
@@ -280,6 +283,7 @@ dateFormat: 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD' = 'DD/MM/YYYY';
   'Reports & Analytics',
   'Activity Log',
   'Forms',
+  'AI Studio',
 ];
 
   setPage(page: string): void {

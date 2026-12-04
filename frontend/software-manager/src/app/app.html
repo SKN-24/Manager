@@ -250,7 +250,18 @@
   }
 } @else {
   <main class="dashboard-shell">
-    <aside class="sidebar">
+    <aside
+  class="sidebar"
+  [class.mobile-open]="mobileSidebarOpen"
+>
+<button
+  type="button"
+  class="mobile-sidebar-close"
+  (click)="mobileSidebarOpen = false"
+  aria-label="Close sidebar"
+>
+  ×
+</button>
       <div class="brand">
         <div class="brand-icon">SM</div>
         <div>
@@ -292,6 +303,7 @@
           @case ('Google Forms') { ▤ }
           @case ('Forms') { 📋 }
           @case ('Members Allocation') { ▦ }
+          @case ('AI Studio') { ✨ }
         }
       </span>
 
@@ -322,6 +334,14 @@
 
     <section class="dashboard-main">
       <header class="dashboard-header">
+        <button
+  type="button"
+  class="mobile-menu-button"
+  (click)="mobileSidebarOpen = !mobileSidebarOpen"
+  aria-label="Toggle sidebar"
+>
+  ☰
+</button>
         <div>
           <div class="breadcrumb">Workspace <span>/</span> {{ activePage }}</div>
           <h1>{{ pageTitle }}</h1>
@@ -1623,7 +1643,9 @@
   </section>
 }
 
-          
+          @if (activePage === 'AI Studio') {
+  <app-ai-studio></app-ai-studio>
+}
 
     </section>
   </main>

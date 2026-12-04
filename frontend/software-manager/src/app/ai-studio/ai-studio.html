@@ -1,0 +1,130 @@
+<div class="ai-studio">
+  <div class="ai-header">
+    <div>
+      <h1>✨ Software Manager AI Studio</h1>
+      <p>Your intelligent assistant for projects, tasks, coding, and creativity.</p>
+    </div>
+
+    <div class="model-selector">
+      <label>AI Model</label>
+     <select [(ngModel)]="selectedModel">
+  <option value="Gemini AI">Gemini AI</option>
+  <option value="Groq AI">Groq AI</option>
+</select>
+    </div>
+  </div>
+
+  <div class="ai-content">
+
+    
+<aside class="ai-tools">
+  <h3>AI Tools</h3>
+
+  <button
+    [class.active]="selectedTool === 'AI Chat'"
+    (click)="selectTool('AI Chat')">
+    💬 AI Chat
+  </button>
+
+  <button
+    [class.active]="selectedTool === 'Project Generator'"
+    (click)="selectTool('Project Generator')">
+    📁 Project Generator
+  </button>
+
+  <button
+    [class.active]="selectedTool === 'Task Generator'"
+    (click)="selectTool('Task Generator')">
+    📋 Task Generator
+  </button>
+
+  <button
+    [class.active]="selectedTool === 'Image Analyzer'"
+    (click)="selectTool('Image Analyzer')">
+    🖼️ Image Analyzer
+  </button>
+
+  <button
+    [class.active]="selectedTool === 'Image Generator'"
+    (click)="selectTool('Image Generator')">
+    🎨 Image Generator
+  </button>
+
+  <button
+    [class.active]="selectedTool === 'Code Helper'"
+    (click)="selectTool('Code Helper')">
+    💻 Code Helper
+  </button>
+
+  <button
+    [class.active]="selectedTool === 'Document Analyzer'"
+    (click)="selectTool('Document Analyzer')">
+    📄 Document Analyzer
+  </button>
+
+  <button
+    [class.active]="selectedTool === 'Project Insights'"
+    (click)="selectTool('Project Insights')">
+    📊 Project Insights
+  </button>
+</aside>
+<section class="ai-chat">
+@if (aiResponse) {
+  <div class="ai-response">
+    <div class="ai-response-header">
+      ✨ Software Manager AI
+    </div>
+
+    <div class="ai-response-content">
+      {{ aiResponse }}
+    </div>
+  </div>
+}
+
+@if (errorMessage) {
+  <div class="ai-error">
+    {{ errorMessage }}
+  </div>
+}
+
+@if (isLoading) {
+  <div class="ai-loading">
+    ✨ AI is thinking...
+  </div>
+}
+  <div class="chat-welcome">
+    <div class="ai-icon">✦</div>
+
+    <h2>
+      {{ selectedTool === 'AI Chat' ? 'How can I help you today?' : selectedTool }}
+    </h2>
+
+    <p>
+      Ask questions, generate projects, solve errors, or create something amazing.
+    </p>
+  </div>
+
+  <div class="chat-input-area">
+    <button class="upload-button" title="Upload image or document">＋</button>
+
+   <textarea
+  [(ngModel)]="userMessage"
+  placeholder="Ask Software Manager AI anything..."
+  rows="2">
+</textarea>
+
+    <button
+  class="send-button"
+  (click)="sendMessage()"
+  [disabled]="isLoading || !userMessage.trim()">
+  {{ isLoading ? '...' : '➤' }}
+</button>
+  </div>
+
+  <p class="chat-footer">
+    AI can make mistakes. Review important information before using it.
+  </p>
+
+</section>
+  </div>
+</div>
