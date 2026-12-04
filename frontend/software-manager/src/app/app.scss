@@ -4929,10 +4929,14 @@ button:disabled {
   -webkit-overflow-scrolling: touch;
 }
 
-  .data-table,
-  .allocation-table {
-    min-width: 650px;
-  }
+  .data-table {
+  min-width: 650px;
+}
+
+.allocation-table {
+  width: 1500px !important;
+  min-width: 1500px !important;
+}
 }
 @media (max-width: 768px) {
   .dashboard-shell {
@@ -5137,44 +5141,46 @@ top: 12px !important;
   text-align: center;
   padding: 35px 20px;
 }
-/* ===== GLOBAL WHITE CYAN NEON TEXT THEME ===== */
+/* ===== GLOBAL PAGE CONTENT TEXT VISIBILITY ===== */
 
-h1, h2, h3, h4, h5, h6 {
+/* White text only inside page content */
+.dashboard-main h1,
+.dashboard-main h2,
+.dashboard-main h3,
+.dashboard-main h4,
+.dashboard-main h5,
+.dashboard-main h6,
+.dashboard-main p,
+.dashboard-main label,
+.dashboard-main span,
+.dashboard-main strong,
+.dashboard-main small,
+.dashboard-main li,
+.dashboard-main td,
+.dashboard-main th,
+.dashboard-main legend {
   color: #ffffff !important;
-  text-shadow:
-    0 0 5px #ffffff,
-    0 0 10px #00eaff,
-    0 0 20px #00eaff,
-    0 0 35px rgba(0, 234, 255, 0.8) !important;
+  text-shadow: none !important;
 }
 
-p, label, span, strong, small, li,
-td, th, a, legend {
-  color: #f8fdff !important;
-  text-shadow:
-    0 0 4px rgba(255, 255, 255, 0.8),
-    0 0 9px rgba(0, 234, 255, 0.75),
-    0 0 15px rgba(0, 234, 255, 0.4) !important;
-}
-
-/* Text inside form fields */
-input, textarea, select {
+/* Form field text */
+.dashboard-main input,
+.dashboard-main textarea,
+.dashboard-main select {
   color: #ffffff !important;
-  text-shadow:
-    0 0 5px rgba(0, 234, 255, 0.8) !important;
+  text-shadow: none !important;
 }
 
-/* Placeholder visibility */
-input::placeholder,
-textarea::placeholder {
-  color: #d8faff !important;
+/* Placeholder text */
+.dashboard-main input::placeholder,
+.dashboard-main textarea::placeholder {
+  color: #e2e8f0 !important;
   opacity: 1 !important;
-  text-shadow: 0 0 6px #00eaff !important;
+  text-shadow: none !important;
 }
 
-/* Button text visibility */
-button {
-  text-shadow:
-    0 0 4px rgba(255, 255, 255, 0.6),
-    0 0 8px rgba(0, 234, 255, 0.5) !important;
+/* Page content links */
+.dashboard-main a {
+  color: #ffffff !important;
+  text-shadow: none !important;
 }
