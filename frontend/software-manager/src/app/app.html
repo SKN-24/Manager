@@ -304,6 +304,7 @@
           @case ('Forms') { 📋 }
           @case ('Members Allocation') { ▦ }
           @case ('AI Studio') { ✨ }
+          @case ('Task Progress Reports') { 📝 }
         }
       </span>
 
@@ -1645,6 +1646,204 @@
 
           @if (activePage === 'AI Studio') {
   <app-ai-studio></app-ai-studio>
+}
+
+@if (activePage === 'Task Progress Reports') {
+  <div class="page-content">
+    <div class="page-header">
+      <h2>Task Progress Reports</h2>
+
+      <p>
+        @if (isMember) {
+          Submit your daily work progress, learning, and evidence.
+        } @else {
+          Review daily progress reports submitted by your team members.
+        }
+      </p>
+    </div>
+
+    <!-- MEMBER: SUBMIT REPORT -->
+    @if (isMember) {
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <span class="eyebrow">DAILY PROGRESS</span>
+            <h2>Submit Progress Report</h2>
+            <p>Report your work on an allocated task.</p>
+          </div>
+        </div>
+
+        <form
+          class="modal-form"
+          (ngSubmit)="submitTaskProgressReport()"
+        >
+          <label>Select Your Assigned Task *</label>
+
+          <select
+            name="progressReportTaskId"
+            [(ngModel)]="progressReportTaskId"
+            required
+          >
+            <option value="">-- Select assigned task --</option>
+
+            @for (task of tasks; track task.id) {
+              @if (task.assignedToUid === currentUser?.uid) {
+                <option [value]="task.id">
+                  {{ task.groupName }} - {{ task.title }}
+                </option>
+              }
+            }
+          </select>
+
+          <label>What work did you complete today? *</label>
+
+          <textarea
+            name="progressReportWorkDone"
+            [(ngModel)]="progressReportWorkDone"
+            rows="4"
+            placeholder="Describe the work you completed..."
+            required
+          ></textarea>
+
+          <label>What did you learn today? *</label>
+
+          <textarea
+            name="progressReportLearned"
+            [(ngModel)]="progressReportLearned"
+            rows="4"
+            placeholder="Mention concepts, tools, or skills you learned..."
+            required
+          ></textarea>
+
+          <label>Task Progress Status *</label>
+
+          <select
+            name="progressReportStatus"
+            [(ngModel)]="progressReportStatus"
+            required
+          >
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+            <option value="Blocked">Blocked</option>
+          </select>
+
+          <label>Evidence Links (Google Drive)</label>
+
+          <textarea
+            name="progressReportEvidenceLinks"
+            [(ngModel)]="progressReportEvidenceLinks"
+            rows="3"
+            placeholder="Paste Google Drive screenshot/video links. One link per line."
+          ></textarea>
+
+          <small>
+            Make sure your Google Drive links have the required sharing permission.
+          </small>
+
+          @if (progressReportNotice) {
+            <div class="alert">
+              {{ progressReportNotice }}
+            </div>
+          }
+
+          <div class="modal-actions">
+            <button
+              type="submit"
+              class="primary-button"
+              [disabled]="progressReportLoading"
+            >
+              {{
+                progressReportLoading
+                  ? 'Submitting...'
+                  : 'Submit Progress Report'
+              }}
+            </button>
+          </div>
+        </form>
+      </div>
+    }
+
+    <!-- MANAGER / ADMIN: VIEW REPORTS -->
+    @if (isManager || isAdmin) {
+      <div class="page-header">
+        <h2>Submitted Member Reports</h2>
+        <p>
+          Total reports submitted: {{ taskProgressReports.length }}
+        </p>
+      </div>
+
+      @if (taskProgressReports.length === 0) {
+        <div class="empty-state">
+          <h3>No Progress Reports Yet</h3>
+          <p>
+            Submitted reports from members will appear here.
+          </p>
+        </div>
+      } @else {
+        <div class="projects-grid">
+          @for (report of taskProgressReports; track report.id) {
+            <div class="modal-card">
+              <div class="modal-header">
+                <div>
+                  <span class="eyebrow">
+                    {{ report.groupName }}
+                  </span>
+
+                  <h2>{{ report.memberName }}</h2>
+
+                  <p>{{ report.taskTitle }}</p>
+                </div>
+              </div>
+
+              <div class="report-details">
+                <p>
+                  <strong>Report Date:</strong>
+                  {{ report.reportDate }}
+                </p>
+
+                <p>
+                  <strong>Status:</strong>
+                  {{ report.status }}
+                </p>
+
+                <div>
+                  <strong>Work Done:</strong>
+                  <p>{{ report.workDone }}</p>
+                </div>
+
+                <div>
+                  <strong>What They Learned:</strong>
+                  <p>{{ report.learned }}</p>
+                </div>
+
+                <div>
+                  <strong>Evidence Links:</strong>
+
+                  @if (report.evidenceLinks.length > 0) {
+                    <ul>
+                      @for (link of report.evidenceLinks; track link) {
+                        <li>
+                          <a
+                            [href]="link"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            Open Evidence
+                          </a>
+                        </li>
+                      }
+                    </ul>
+                  } @else {
+                    <p>No evidence links submitted.</p>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    }
+  </div>
 }
 
     </section>

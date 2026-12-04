@@ -98,7 +98,20 @@ interface ProjectTask {
   createdAt?: any;
   updatedAt?: any;
 }
-
+interface TaskProgressReport {
+  id: string;
+  taskId: string;
+  taskTitle: string;
+  groupName: string;
+  memberUid: string;
+  memberName: string;
+  workDone: string;
+  learned: string;
+  status: 'In Progress' | 'Completed' | 'Blocked';
+  evidenceLinks: string[];
+  reportDate: string;
+  createdAt?: any;
+}
 interface ChatMessage {
   id: string;
   groupName: string;
@@ -236,6 +249,7 @@ export class App implements OnDestroy {
   private taskListener?: () => void;
   private userListener?: () => void;
   private chatListener?: () => void;
+  private progressReportListener?: () => void;
 
   private creatingProfile = false;
   private profileLoadingUid = '';
@@ -272,7 +286,7 @@ dateFormat: 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD' = 'DD/MM/YYYY';
 
   activePage = 'Overview';
 
-  readonly navigationItems = [
+ readonly navigationItems = [
   'Overview',
   'Projects',
   'My Groups',
@@ -282,10 +296,10 @@ dateFormat: 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD' = 'DD/MM/YYYY';
   'Communication',
   'Reports & Analytics',
   'Activity Log',
+  'Task Progress Reports',
   'Forms',
   'AI Studio',
 ];
-
   setPage(page: string): void {
     if (!this.navigationItems.includes(page)) {
       return;
@@ -1148,12 +1162,164 @@ extractGroupNumber(groupName: string): string {
   clearFilters(): void {
     this.searchTerm = '';
     this.selectedStatusFilter = 'All';
+    
+  }
+// =====================================================
+// TASK PROGRESS REPORTS
+// =====================================================
+
+progressReportTaskId = '';
+progressReportWorkDone = '';
+progressReportLearned = '';
+progressReportStatus: 'In Progress' | 'Completed' | 'Blocked' = 'In Progress';
+progressReportEvidenceLinks = '';
+progressReportNotice = '';
+
+taskProgressReports: TaskProgressReport[] = [];
+progressReportLoading = false;
+// =====================================================
+// SUBMIT TASK PROGRESS REPORT
+// =====================================================
+
+async submitTaskProgressReport(): Promise<void> {
+  if (!this.currentUser) {
+    this.progressReportNotice = 'Please log in first.';
+    return;
+  }
+    if (!this.isMember) {
+    this.progressReportNotice =
+      'Only members can submit progress reports.';
+    return;
   }
 
+  const selectedTask = this.tasks.find(
+    task => task.id === this.progressReportTaskId
+  );
 
-  // =====================================================
-  // LIVE TASK STATISTICS
-  // =====================================================
+  if (!selectedTask) {
+    this.progressReportNotice = 'Please select an assigned task.';
+    return;
+  }
+if (selectedTask.assignedToUid !== this.currentUser.uid) {
+  this.progressReportNotice =
+    'You can only submit reports for tasks assigned to you.';
+  return;
+}
+  if (
+    !this.progressReportWorkDone.trim() ||
+    !this.progressReportLearned.trim()
+  ) {
+    this.progressReportNotice =
+      'Please fill in work done and what you learned.';
+    return;
+  }
+
+  const evidenceLinks = this.progressReportEvidenceLinks
+    .split('\n')
+    .map(link => link.trim())
+    .filter(link => link.length > 0);
+
+  this.progressReportLoading = true;
+  this.progressReportNotice = '';
+
+  try {
+    await addDoc(collection(db, 'taskProgressReports'), {
+      taskId: selectedTask.id,
+      taskTitle: selectedTask.title,
+      groupName: selectedTask.groupName,
+
+      memberUid: this.currentUser.uid,
+      memberName: this.currentUser.fullName,
+
+      workDone: this.progressReportWorkDone.trim(),
+      learned: this.progressReportLearned.trim(),
+      status: this.progressReportStatus,
+
+      evidenceLinks,
+      reportDate: this.getTodayString(),
+
+      createdAt: serverTimestamp()
+    });
+
+    this.progressReportNotice =
+      'Progress report submitted successfully!';
+
+    this.progressReportTaskId = '';
+    this.progressReportWorkDone = '';
+    this.progressReportLearned = '';
+    this.progressReportStatus = 'In Progress';
+    this.progressReportEvidenceLinks = '';
+
+  } catch (error) {
+    console.error('Progress report submission error:', error);
+
+    this.progressReportNotice =
+      'Unable to submit report. Check Firestore permissions.';
+  }
+
+    this.progressReportLoading = false;
+  this.cdr.detectChanges();
+}
+
+// =====================================================
+// LISTEN TO TASK PROGRESS REPORTS
+// =====================================================
+
+private startProgressReportListener(): void {
+  this.progressReportListener?.();
+  this.taskProgressReports = [];
+
+  if (!this.currentUser || (!this.isManager && !this.isAdmin)) {
+    return;
+  }
+
+  const reportsQuery = query(
+    collection(db, 'taskProgressReports'),
+    orderBy('createdAt', 'desc')
+  );
+
+  this.progressReportListener = onSnapshot(
+    reportsQuery,
+    snapshot => {
+      this.zone.run(() => {
+        this.taskProgressReports = snapshot.docs.map(item => {
+          const data = item.data();
+
+          return {
+            id: item.id,
+            taskId: data['taskId'] || '',
+            taskTitle: data['taskTitle'] || '',
+            groupName: data['groupName'] || '',
+            memberUid: data['memberUid'] || '',
+            memberName: data['memberName'] || '',
+            workDone: data['workDone'] || '',
+            learned: data['learned'] || '',
+            status: data['status'] || 'In Progress',
+            evidenceLinks: data['evidenceLinks'] || [],
+            reportDate: data['reportDate'] || '',
+            createdAt: data['createdAt'] || null
+          } as TaskProgressReport;
+        });
+
+        this.cdr.detectChanges();
+      });
+    },
+    error => {
+      console.error('Progress reports listener error:', error);
+
+      this.zone.run(() => {
+        this.progressReportNotice =
+          'Unable to load reports. Check Firestore permissions.';
+
+        this.cdr.detectChanges();
+      });
+    }
+  );
+}
+
+// =====================================================
+// LIVE TASK STATISTICS
+// ========================================================================================================
 
   get totalTasks(): number {
     return this.tasks.length;
@@ -2057,19 +2223,24 @@ extractGroupNumber(groupName: string): string {
       this.teamMembers = [];
     }
       this.startFormsListeners();
+      this.startProgressReportListener();
   }
 
-  private stopDataListeners(): void {
-    this.projectListener?.();
-    this.taskListener?.();
-    this.userListener?.();
+ private stopDataListeners(): void {
+  this.projectListener?.();
+  this.taskListener?.();
+  this.userListener?.();
+  this.progressReportListener?.();
 
-    this.projectListener = undefined;
-    this.taskListener = undefined;
-    this.userListener = undefined;
-    this.stopFormsListeners();
-  }
+  this.projectListener = undefined;
+  this.taskListener = undefined;
+  this.userListener = undefined;
+  this.progressReportListener = undefined;
 
+  this.taskProgressReports = [];
+
+  this.stopFormsListeners();
+}
 
   // =====================================================
   // ROLE SELECTION
