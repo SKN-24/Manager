@@ -69,8 +69,12 @@
   </button>
 </aside>
 <section class="ai-chat">
-@if (aiResponse) {
-  <div class="ai-response">
+<div class="ai-response">
+  <div style="color: yellow; font-size: 20px;">
+    TEST: AI RESPONSE CONTAINER
+  </div>
+
+  @if (aiResponse) {
     <div class="ai-response-header">
       ✨ Software Manager AI
     </div>
@@ -78,8 +82,8 @@
     <div class="ai-response-content">
       {{ aiResponse }}
     </div>
-  </div>
-}
+  }
+</div>
 
 @if (errorMessage) {
   <div class="ai-error">
