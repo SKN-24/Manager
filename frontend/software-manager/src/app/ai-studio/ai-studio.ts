@@ -44,10 +44,14 @@ export class AiStudio {
       model: this.selectedModel
     }).subscribe({
       next: (response) => {
-        this.aiResponse = response.reply;
-        this.userMessage = '';
-        this.isLoading = false;
-      },
+  console.log('AI RESPONSE:', response);
+
+  this.aiResponse = response.reply;
+  this.userMessage = '';
+  this.isLoading = false;
+
+  console.log('AI RESPONSE TEXT:', this.aiResponse);
+},
       error: (error) => {
         this.errorMessage =
           error.error?.detail || 'Unable to connect to AI. Please try again.';
