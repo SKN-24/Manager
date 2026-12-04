@@ -5039,22 +5039,31 @@ top: 12px !important;
 }
 /* ===== Member Allocation Table Layout Fix ===== */
 
+/* ===== MEMBER ALLOCATION TABLE FIX ===== */
+
 .allocation-table-shell {
+  display: block;
   width: 100%;
   max-width: 100%;
   overflow: hidden;
+  border: 1px solid var(--border);
   border-radius: 14px;
+  background: var(--surface);
 }
 
 .allocation-table-scroll {
+  display: block;
   width: 100%;
-  overflow-x: auto;
+  max-width: 100%;
+  overflow-x: auto !important;
+  overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
 }
 
 .allocation-table {
-  width: 100%;
-  min-width: 1100px;
+  width: 1500px !important;
+  min-width: 1500px !important;
+  max-width: none !important;
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
@@ -5065,38 +5074,26 @@ top: 12px !important;
   padding: 16px 12px;
   vertical-align: middle;
   text-align: left;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 .allocation-table th:nth-child(1),
-.allocation-table td:nth-child(1) {
-  width: 17%;
-}
+.allocation-table td:nth-child(1) { width: 17%; }
 
 .allocation-table th:nth-child(2),
-.allocation-table td:nth-child(2) {
-  width: 8%;
-}
+.allocation-table td:nth-child(2) { width: 8%; }
 
 .allocation-table th:nth-child(3),
-.allocation-table td:nth-child(3) {
-  width: 13%;
-}
+.allocation-table td:nth-child(3) { width: 13%; }
 
 .allocation-table th:nth-child(4),
-.allocation-table td:nth-child(4) {
-  width: 20%;
-}
+.allocation-table td:nth-child(4) { width: 20%; }
 
 .allocation-table th:nth-child(5),
-.allocation-table td:nth-child(5) {
-  width: 18%;
-}
+.allocation-table td:nth-child(5) { width: 18%; }
 
 .allocation-table th:nth-child(6),
-.allocation-table td:nth-child(6) {
-  width: 17%;
-}
+.allocation-table td:nth-child(6) { width: 17%; }
 
 .allocation-table th:nth-child(7),
 .allocation-table td:nth-child(7) {
@@ -5104,36 +5101,9 @@ top: 12px !important;
   text-align: center;
 }
 
-/* Member details */
-.allocation-member {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.allocation-member strong {
-  overflow-wrap: anywhere;
-}
-
-/* Task details */
-.allocation-task {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  min-width: 0;
-}
-
-.allocation-task strong {
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-/* Completion progress */
 .allocation-progress {
   width: 100%;
-  min-width: 100px;
+  min-width: 120px;
 }
 
 .allocation-progress-top {
@@ -5142,17 +5112,10 @@ top: 12px !important;
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 9px;
-  font-size: 12px;
-}
-
-.allocation-progress-top span {
-  overflow-wrap: anywhere;
 }
 
 .allocation-progress-top strong {
   flex-shrink: 0;
-  font-size: 13px;
-  font-weight: 700;
 }
 
 .allocation-progress-track {
@@ -5169,67 +5132,49 @@ top: 12px !important;
   transition: width 0.3s ease;
 }
 
-/* Actions */
-.allocation-table td:last-child button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* Empty state */
 .allocation-empty-box {
   width: 100%;
   text-align: center;
   padding: 35px 20px;
 }
-/* ===== Global White Neon Text Visibility ===== */
+/* ===== GLOBAL WHITE CYAN NEON TEXT THEME ===== */
 
-body,
-main,
-section,
-article,
-div,
-p,
-span,
-label,
-td,
-th,
-li {
-  color: #f5faff;
-}
-
-/* Headings with neon glow */
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  color: #ffffff;
-  text-shadow:
-    0 0 5px rgba(255, 255, 255, 0.6),
-    0 0 10px rgba(0, 225, 255, 0.4);
-}
-
-/* General readable text glow */
-p,
-span,
-label,
-td,
-th,
-li {
-  text-shadow: 0 0 4px rgba(255, 255, 255, 0.25);
-}
-
-/* Input fields */
-input,
-textarea,
-select {
+h1, h2, h3, h4, h5, h6 {
   color: #ffffff !important;
+  text-shadow:
+    0 0 5px #ffffff,
+    0 0 10px #00eaff,
+    0 0 20px #00eaff,
+    0 0 35px rgba(0, 234, 255, 0.8) !important;
 }
 
-/* Placeholder text */
+p, label, span, strong, small, li,
+td, th, a, legend {
+  color: #f8fdff !important;
+  text-shadow:
+    0 0 4px rgba(255, 255, 255, 0.8),
+    0 0 9px rgba(0, 234, 255, 0.75),
+    0 0 15px rgba(0, 234, 255, 0.4) !important;
+}
+
+/* Text inside form fields */
+input, textarea, select {
+  color: #ffffff !important;
+  text-shadow:
+    0 0 5px rgba(0, 234, 255, 0.8) !important;
+}
+
+/* Placeholder visibility */
 input::placeholder,
 textarea::placeholder {
-  color: #cbd5e1 !important;
+  color: #d8faff !important;
+  opacity: 1 !important;
+  text-shadow: 0 0 6px #00eaff !important;
+}
+
+/* Button text visibility */
+button {
+  text-shadow:
+    0 0 4px rgba(255, 255, 255, 0.6),
+    0 0 8px rgba(0, 234, 255, 0.5) !important;
 }
