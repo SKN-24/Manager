@@ -5271,3 +5271,79 @@ top: 12px !important;
     padding: 12px;
   }
 }
+
+/* =====================================================
+   TASK PROGRESS REPORTS - DARK THEME
+===================================================== */
+
+.page-content:has(.report-details) .page-header,
+.page-content:has(.empty-state) .page-header {
+  background: #111827;
+  border: 1px solid #374151;
+  border-radius: 16px;
+  padding: 22px;
+  margin-bottom: 20px;
+  color: #f9fafb;
+}
+
+.page-content:has(.empty-state) .page-header h2,
+.page-content:has(.report-details) .page-header h2 {
+  color: #ffffff;
+}
+
+.page-content:has(.empty-state) .page-header p,
+.page-content:has(.report-details) .page-header p {
+  color: #cbd5e1;
+}
+
+/* Reports count box */
+.page-content:has(.empty-state) .page-header p {
+  display: inline-block;
+  background: #1f2937;
+  border: 1px solid #4b5563;
+  border-radius: 10px;
+  padding: 10px 16px;
+  margin-top: 12px;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* Empty reports box */
+.page-content .empty-state {
+  background: #111827;
+  border: 1px solid #374151;
+  border-radius: 18px;
+  padding: 35px 24px;
+  text-align: center;
+  color: #f9fafb;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.page-content .empty-state h3 {
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.page-content .empty-state p {
+  color: #cbd5e1;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* Report cards */
+.page-content .projects-grid .modal-card {
+  background: #111827;
+  border: 1px solid #374151;
+  border-radius: 16px;
+  color: #f9fafb;
+}
+
+.page-content .projects-grid .modal-card h2 {
+  color: #ffffff;
+}
+
+.page-content .projects-grid .modal-card p {
+  color: #cbd5e1;
+}
