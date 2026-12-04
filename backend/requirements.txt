@@ -4,3 +4,5 @@ uvicorn[standard]
 firebase-admin
 pydantic
 python-multipart
+google-genai
+groq
