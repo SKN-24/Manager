@@ -23,6 +23,7 @@ import {
 } from 'firebase/auth';
 
 import {
+  updateDoc,
   doc,
   setDoc,
   getDoc,
@@ -111,6 +112,9 @@ interface TaskProgressReport {
   evidenceLinks: string[];
   reportDate: string;
   createdAt?: any;
+  feedback?: string;
+feedbackBy?: string;
+feedbackAt?: any;
 }
 interface ChatMessage {
   id: string;
@@ -1269,14 +1273,20 @@ private startProgressReportListener(): void {
   this.progressReportListener?.();
   this.taskProgressReports = [];
 
-  if (!this.currentUser || (!this.isManager && !this.isAdmin)) {
-    return;
-  }
+ if (!this.currentUser) {
+  return;
+}
 
-  const reportsQuery = query(
-    collection(db, 'taskProgressReports'),
-    orderBy('createdAt', 'desc')
-  );
+  const reportsQuery = this.isManager || this.isAdmin
+  ? query(
+      collection(db, 'taskProgressReports'),
+      orderBy('createdAt', 'desc')
+    )
+  : query(
+      collection(db, 'taskProgressReports'),
+      where('memberUid', '==', this.currentUser.uid),
+      orderBy('createdAt', 'desc')
+    );
 
   this.progressReportListener = onSnapshot(
     reportsQuery,
@@ -1297,7 +1307,11 @@ private startProgressReportListener(): void {
             status: data['status'] || 'In Progress',
             evidenceLinks: data['evidenceLinks'] || [],
             reportDate: data['reportDate'] || '',
-            createdAt: data['createdAt'] || null
+createdAt: data['createdAt'] || null,
+
+feedback: data['feedback'] || '',
+feedbackBy: data['feedbackBy'] || '',
+feedbackAt: data['feedbackAt'] || null
           } as TaskProgressReport;
         });
 
@@ -1315,6 +1329,38 @@ private startProgressReportListener(): void {
       });
     }
   );
+}
+
+// =====================================================
+// SEND FEEDBACK TO MEMBER
+// =====================================================
+
+async sendProgressReportFeedback(
+  report: TaskProgressReport
+): Promise<void> {
+  const feedback = window.prompt(
+    `Write feedback for ${report.memberName}:`
+  );
+
+  if (feedback === null || feedback.trim() === '') {
+    return;
+  }
+
+  try {
+    await updateDoc(
+      doc(db, 'taskProgressReports', report.id),
+      {
+        feedback: feedback.trim(),
+        feedbackBy: this.currentUser?.fullName || 'Manager/Admin',
+        feedbackAt: serverTimestamp()
+      }
+    );
+
+    alert('Feedback sent successfully!');
+  } catch (error) {
+    console.error('Error sending feedback:', error);
+    alert('Failed to send feedback.');
+  }
 }
 
 // =====================================================

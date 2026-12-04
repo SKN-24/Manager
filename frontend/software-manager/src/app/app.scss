@@ -5416,3 +5416,46 @@ top: 12px !important;
 .task-progress-reports-page .projects-grid .modal-card p {
   color: #d1d5db !important;
 }
+/* =====================================================
+   TASK PROGRESS REPORT FEEDBACK
+===================================================== */
+
+.task-progress-reports-page .report-feedback {
+  margin-top: 22px;
+  padding: 20px;
+  background: #111827;
+  border: 1px solid #374151;
+  border-radius: 14px;
+  color: #ffffff;
+}
+
+.task-progress-reports-page .report-feedback h3 {
+  color: #ffffff;
+  margin-bottom: 14px;
+  font-size: 18px;
+}
+
+.task-progress-reports-page .report-feedback p {
+  color: #d1d5db;
+  line-height: 1.6;
+}
+
+.task-progress-reports-page .feedback-message {
+  background: #1f2937;
+  border: 1px solid #4b5563;
+  border-radius: 10px;
+  padding: 14px;
+  margin: 12px 0;
+}
+
+.task-progress-reports-page .feedback-message p {
+  color: #ffffff;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.task-progress-reports-page .feedback-message small {
+  color: #9ca3af;
+  display: block;
+  margin-top: 10px;
+}

@@ -1762,7 +1762,61 @@
         </form>
       </div>
     }
+    <!-- MEMBER: VIEW MY REPORTS AND FEEDBACK -->
+    @if (isMember) {
+      <div class="page-header">
+        <h2>My Progress Reports & Feedback</h2>
+        <p>View your submitted reports and manager comments.</p>
+      </div>
 
+      @if (taskProgressReports.length === 0) {
+        <div class="empty-state">
+          <h3>No Reports Submitted Yet</h3>
+          <p>Your submitted progress reports will appear here.</p>
+        </div>
+      } @else {
+        <div class="projects-grid">
+          @for (report of taskProgressReports; track report.id) {
+            <div class="modal-card">
+              <div class="modal-header">
+                <div>
+                  <span class="eyebrow">{{ report.groupName }}</span>
+                  <h2>{{ report.taskTitle }}</h2>
+                  <p>{{ report.reportDate }}</p>
+                </div>
+              </div>
+
+              <div class="report-details">
+                <p><strong>Status:</strong> {{ report.status }}</p>
+
+                <div>
+                  <strong>Work Done:</strong>
+                  <p>{{ report.workDone }}</p>
+                </div>
+
+                <div>
+                  <strong>What I Learned:</strong>
+                  <p>{{ report.learned }}</p>
+                </div>
+              </div>
+
+              <div class="report-feedback">
+                <h3>Manager / Admin Feedback</h3>
+
+                @if (report.feedback) {
+                  <div class="feedback-message">
+                    <p>{{ report.feedback }}</p>
+                    <small>Sent by: {{ report.feedbackBy }}</small>
+                  </div>
+                } @else {
+                  <p>Feedback is pending.</p>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    }
     <!-- MANAGER / ADMIN: VIEW REPORTS -->
     @if (isManager || isAdmin) {
       <div class="page-header">
@@ -1837,6 +1891,29 @@
                     <p>No evidence links submitted.</p>
                   }
                 </div>
+              </div>
+                            <!-- MANAGER / ADMIN FEEDBACK -->
+              <div class="report-feedback">
+                <h3>Feedback</h3>
+
+                @if (report.feedback) {
+                  <div class="feedback-message">
+                    <p>{{ report.feedback }}</p>
+                    <small>
+                      Sent by: {{ report.feedbackBy }}
+                    </small>
+                  </div>
+                } @else {
+                  <p>No feedback sent yet.</p>
+                }
+
+                <button
+                  type="button"
+                  class="primary-button"
+                  (click)="sendProgressReportFeedback(report)"
+                >
+                  {{ report.feedback ? 'Update Feedback' : 'Send Feedback' }}
+                </button>
               </div>
             </div>
           }
