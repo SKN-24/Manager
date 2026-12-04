@@ -4661,9 +4661,11 @@ button:disabled {
 }
 
 .allocation-table {
-  width: 100%;
-  min-width: 850px;
-  border-collapse: collapse;
+  width: 1500px;
+  min-width: 1500px;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 .allocation-table th,
@@ -4919,9 +4921,13 @@ button:disabled {
 
   .table-responsive,
   .allocation-table-scroll {
-    overflow-x: auto;
-    max-width: 100%;
-  }
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: scroll !important;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+}
 
   .data-table,
   .allocation-table {
@@ -5175,4 +5181,55 @@ top: 12px !important;
   width: 100%;
   text-align: center;
   padding: 35px 20px;
+}
+/* ===== Global White Neon Text Visibility ===== */
+
+body,
+main,
+section,
+article,
+div,
+p,
+span,
+label,
+td,
+th,
+li {
+  color: #f5faff;
+}
+
+/* Headings with neon glow */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: #ffffff;
+  text-shadow:
+    0 0 5px rgba(255, 255, 255, 0.6),
+    0 0 10px rgba(0, 225, 255, 0.4);
+}
+
+/* General readable text glow */
+p,
+span,
+label,
+td,
+th,
+li {
+  text-shadow: 0 0 4px rgba(255, 255, 255, 0.25);
+}
+
+/* Input fields */
+input,
+textarea,
+select {
+  color: #ffffff !important;
+}
+
+/* Placeholder text */
+input::placeholder,
+textarea::placeholder {
+  color: #cbd5e1 !important;
 }
