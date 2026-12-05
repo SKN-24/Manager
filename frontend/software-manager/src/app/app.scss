@@ -5459,3 +5459,178 @@ top: 12px !important;
   display: block;
   margin-top: 10px;
 }
+/* GROUP-WISE DASHBOARD */
+
+.group-wise-dashboard {
+  color: #ffffff;
+}
+
+.group-wise-dashboard .page-header {
+  background: #111827;
+  border: 1px solid #374151;
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+.group-wise-dashboard .page-header h2 {
+  color: #ffffff;
+}
+
+.group-wise-dashboard .page-header p {
+  color: #d1d5db;
+}
+
+.group-wise-dashboard .groups-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+}
+
+.group-wise-dashboard .group-dashboard-card {
+  background: #111827;
+  border: 1px solid #374151;
+  border-radius: 16px;
+  padding: 24px;
+  color: #ffffff;
+}
+
+.group-wise-dashboard .group-dashboard-card h3 {
+  color: #ffffff;
+  font-size: 22px;
+  margin-bottom: 16px;
+}
+
+.group-wise-dashboard .group-dashboard-card p {
+  color: #d1d5db;
+  margin-bottom: 10px;
+}
+.group-detail-section {
+  margin-top: 24px;
+  color: #fff;
+}
+
+.group-detail-section .page-header {
+  background: #111827;
+  border: 1px solid #374151;
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+.group-detail-section .page-header h2 {
+  color: #fff;
+}
+
+.group-detail-section .page-header p {
+  color: #d1d5db;
+}
+
+.group-detail-section .modal-card {
+  background: #111827;
+  border: 1px solid #374151;
+  border-radius: 16px;
+  padding: 20px;
+  color: #fff;
+}
+
+.group-detail-section .modal-card h3,
+.group-detail-section .modal-card h4 {
+  color: #fff;
+}
+
+.group-detail-section .modal-card p {
+  color: #d1d5db;
+}
+
+.group-detail-section .report-details {
+  background: #1f2937;
+  border: 1px solid #374151;
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 12px;
+}
+
+.group-detail-section .report-feedback {
+  background: #111827;
+  border: 1px solid #4b5563;
+  border-radius: 10px;
+  padding: 12px;
+  margin-top: 12px;
+}
+/* =====================================================
+   GLOBAL PAGE CONTENT TEXT VISIBILITY
+   Navigation styling remains unchanged
+   ===================================================== */
+
+.page-content {
+  color: #ffffff !important;
+}
+
+.page-content h1,
+.page-content h2,
+.page-content h3,
+.page-content h4,
+.page-content h5,
+.page-content h6,
+.page-content p,
+.page-content span,
+.page-content label,
+.page-content small,
+.page-content strong,
+.page-content td,
+.page-content th,
+.page-content li,
+.page-content legend,
+.page-content a {
+  color: #ffffff !important;
+}
+
+
+/* =====================================================
+   TASK PROGRESS REPORTS - BOTTOM MESSAGES
+   ===================================================== */
+
+.task-progress-reports-page .empty-state,
+.task-progress-reports-page .empty-state p,
+.task-progress-reports-page .empty-state h3,
+.task-progress-reports-page .empty-state small {
+  color: #ffffff !important;
+}
+
+
+/* =====================================================
+   TASK FILTERS - TO DO / IN PROGRESS / DONE
+   ===================================================== */
+
+.task-filter,
+.task-filter button,
+.task-filters button,
+.status-filter,
+.status-filter button {
+  color: #ffffff !important;
+}
+
+.task-filter,
+.task-filters,
+.status-filter {
+  background: #1f2937 !important;
+  border-color: #4b5563 !important;
+}
+
+
+/* =====================================================
+   ALL TASKS - CHART LEGEND
+   ===================================================== */
+
+.chart-legend,
+.chart-legend div,
+.chart-legend strong {
+  color: #ffffff !important;
+}
+
+.chart-legend {
+  background: #111827;
+  border-radius: 10px;
+  padding: 12px;
+}

@@ -495,6 +495,99 @@
           </section>
         </section>
       }
+      @if (activePage === 'Group-wise Dashboard') {
+  <div class="page-content group-wise-dashboard">
+    <div class="page-header">
+      <h2>Group-wise Dashboard</h2>
+      <p>Monitor member tasks, progress reports, and feedback across all six groups.</p>
+    </div>
+
+   <div class="groups-grid">
+  @for (group of [2, 5, 8, 11, 14, 17]; track group) {
+    <div
+  class="modal-card group-dashboard-card"
+  (click)="openGroupDashboard(group)">
+      <h3>Group {{ group }}</h3>
+
+<p>
+  <strong>Members:</strong>
+  {{ getGroupMembers(group).length }}
+</p>
+
+<p>
+  <strong>Allocated Tasks:</strong>
+  {{ getGroupTasks(group).length }}
+</p>
+
+<p>
+  <strong>Completed Tasks:</strong>
+  {{ getGroupCompletedTaskCount(group) }}
+</p>
+
+<p>
+  <strong>Progress Reports:</strong>
+  {{ getGroupReports(group).length }}
+</p>
+<p>
+  <strong>Task Completion:</strong>
+  {{ getGroupTaskProgress(group) }}%
+</p>
+<p>
+  <strong>Feedback Given:</strong>
+  {{ getGroupFeedbackCount(group) }}
+</p>
+      <button
+        class="primary-btn"
+        (click)="activePage = 'Task Progress Reports'">
+        View Progress Reports
+      </button>
+    </div>
+  }
+</div>
+
+@if (selectedDashboardGroup !== null) {
+  <div class="group-detail-section">
+    <div class="page-header">
+      <h2>Group {{ selectedDashboardGroup }} Details</h2>
+      <p>Members, allocated tasks, progress reports and feedback.</p>
+    </div>
+
+    <div class="projects-grid">
+      @for (member of getGroupMembers(selectedDashboardGroup); track member.uid) {
+        <div class="modal-card">
+          <h3>{{ member.fullName }}</h3>
+          <p>{{ member.email }}</p>
+
+          <h4>Allocated Tasks</h4>
+
+          @for (task of getMemberTasks(selectedDashboardGroup, member.uid); track task.id) {
+            <div class="report-details">
+              <h4>{{ task.title }}</h4>
+              <p><strong>Status:</strong> {{ task.status }}</p>
+
+             @for (report of getMemberTaskReports(task.id, member.uid); track report.id) {
+                <p><strong>Member Progress:</strong> {{ report.workDone }}</p>
+                <p><strong>Learned:</strong> {{ report.learned }}</p>
+
+                <div class="report-feedback">
+                  <h4>Manager / Admin Feedback</h4>
+                  @if (report.feedback) {
+                    <p>{{ report.feedback }}</p>
+                    <small>{{ report.feedbackBy }}</small>
+                  } @else {
+                    <p>Feedback is pending.</p>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+}
+  </div>
+}
 
 @if (activePage === 'Projects') {
   <section class="page-content">

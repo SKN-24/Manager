@@ -61,6 +61,7 @@ interface UserAccount {
   role: string;
   contactNumber: string;
   admissionNumber: string;
+  groupNo?: string;
 }
 
 interface Project {
@@ -290,8 +291,9 @@ dateFormat: 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD' = 'DD/MM/YYYY';
 
   activePage = 'Overview';
 
- readonly navigationItems = [
+readonly navigationItems = [
   'Overview',
+  'Group-wise Dashboard',
   'Projects',
   'My Groups',
   'All Tasks',
@@ -335,6 +337,7 @@ dateFormat: 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD' = 'DD/MM/YYYY';
 get pageDescription(): string {
   const descriptions: Record<string, string> = {
     'Overview': 'Your project workspace at a glance.',
+    'Group-wise Dashboard': 'Monitor group members, allocated tasks, task progress and manager feedback.',
     'Projects': 'Manage and monitor your projects.',
     'My Groups': 'View groups created through task assignments.',
     'All Tasks': 'Track tasks and their current progress.',
@@ -357,6 +360,72 @@ get pageDescription(): string {
   projects: Project[] = [];
   tasks: ProjectTask[] = [];
   teamMembers: UserAccount[] = [];
+  // =====================================================
+// GROUP-WISE DASHBOARD DATA
+// =====================================================
+
+readonly dashboardGroups = [2, 5, 8, 11, 14, 17];
+selectedDashboardGroup: number | null = null;
+openGroupDashboard(group: number): void {
+  this.selectedDashboardGroup = group;
+}
+
+getGroupMembers(group: number): UserAccount[] {
+  return this.teamMembers.filter(
+    member => member.groupNo === String(group)
+  );
+}
+
+getGroupTasks(group: number): ProjectTask[] {
+  return this.tasks.filter(
+    task => task.groupName === `Group ${group}`
+  );
+}
+getGroupTaskProgress(group: number): number {
+  
+  const groupTasks = this.getGroupTasks(group);
+
+  if (groupTasks.length === 0) {
+    return 0;
+  }
+
+  const completedTasks = groupTasks.filter(
+    task => task.status === 'Done'
+  ).length;
+
+  return Math.round(
+    (completedTasks / groupTasks.length) * 100
+  );
+}
+getGroupCompletedTaskCount(group: number): number {
+  return this.getGroupTasks(group).filter(
+    task => task.status === 'Done'
+  ).length;
+}
+
+getGroupFeedbackCount(group: number): number {
+  return this.getGroupReports(group).filter(
+    report => !!report.feedback
+  ).length;
+}
+
+getMemberTasks(group: number, uid: string): ProjectTask[] {
+  return this.getGroupTasks(group).filter(
+    task => task.assignedToUid === uid
+  );
+}
+
+getMemberTaskReports(taskId: string, memberUid: string): TaskProgressReport[] {
+  return this.taskProgressReports.filter(
+    report => report.taskId === taskId && report.memberUid === memberUid
+  );
+}
+
+getGroupReports(group: number): TaskProgressReport[] {
+  return this.taskProgressReports.filter(
+    report => report.groupName === `Group ${group}`
+  );
+}
 
   selectedProjectId = '';
 
@@ -2251,7 +2320,8 @@ async sendProgressReportFeedback(
                 email: data['email'] || '',
                 role: data['role'] || 'Member',
                 contactNumber: data['contactNumber'] || '',
-                admissionNumber: data['admissionNumber'] || ''
+                admissionNumber: data['admissionNumber'] || '',
+                groupNo: String(data['groupNo'] || '')
               };
             });
 
