@@ -134,6 +134,7 @@ def complete_registration(
         "groupNo": group_no if selected_role == "Member" else ""
     }
 
+
 @router.delete("/members/{uid}")
 def delete_member(
     uid: str,
@@ -149,25 +150,21 @@ def delete_member(
         logger.info("Fetching member profile: %s", uid)
         target_user = user_ref.get()
 
-        if not target_user.exists:
-            raise HTTPException(
-                status_code=404,
-                detail="Member not found."
-            )
+        if target_user.exists:
+            target_data = target_user.to_dict() or {}
 
-        target_data = target_user.to_dict() or {}
-
-        if target_data.get("role") != "Member":
-            raise HTTPException(
-                status_code=403,
-                detail="Only members can be deleted."
-            )
+            if target_data.get("role") != "Member":
+                raise HTTPException(
+                    status_code=403,
+                    detail="Only members can be deleted."
+                )
 
         logger.info("Deleting Firebase Auth user: %s", uid)
         auth.delete_user(uid)
 
-        logger.info("Deleting Firestore profile: %s", uid)
-        user_ref.delete()
+        if target_user.exists:
+            logger.info("Deleting Firestore profile: %s", uid)
+            user_ref.delete()
 
         logger.info("Member deleted successfully: %s", uid)
 
