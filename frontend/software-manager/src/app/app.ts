@@ -2816,7 +2816,7 @@ async deleteMember(row: any): Promise<void> {
   }
 
   const confirmed = window.confirm(
-    `Are you sure you want to delete member "${row.memberName}"? This action cannot be undone.`
+    `Are you sure you want to delete member "${row.memberName}" and all their progress reports and feedback? This action cannot be undone.`
   );
 
   if (!confirmed) {
@@ -2824,40 +2824,56 @@ async deleteMember(row: any): Promise<void> {
   }
 
   try {
+    this.authError = '';
+
+    // 1. Find all progress reports submitted by this member
+    const memberReportsQuery = query(
+      collection(db, 'taskProgressReports'),
+      where('memberUid', '==', row.uid)
+    );
+
+    const memberReportsSnapshot = await getDocs(
+      memberReportsQuery
+    );
+
+    // 2. Delete all reports (feedback is stored inside these documents)
+    await Promise.all(
+      memberReportsSnapshot.docs.map(report =>
+        deleteDoc(
+          doc(db, 'taskProgressReports', report.id)
+        )
+      )
+    );
+
+    // 3. Remove deleted reports from the local UI immediately
+    this.taskProgressReports =
+      this.taskProgressReports.filter(
+        report => report.memberUid !== row.uid
+      );
+
+    // 4. Delete the member from Firebase Authentication
     await this.apiService.delete(
       `/api/auth/members/${encodeURIComponent(row.uid)}`
     );
-    // Delete all progress reports submitted by this member
-const memberReportsQuery = query(
-  collection(db, 'taskProgressReports'),
-  where('memberUid', '==', row.uid)
-);
 
-const memberReportsSnapshot = await getDocs(
-  memberReportsQuery
-);
-
-await Promise.all(
-  memberReportsSnapshot.docs.map(report =>
-    deleteDoc(doc(db, 'taskProgressReports', report.id))
-  )
-);
+    // 5. Refresh tasks once
+    await this.loadTasksFromApi();
 
     this.authError = '';
-await this.loadTasksFromApi();
 
-    await this.loadTasksFromApi();
+    alert(
+      `Member "${row.memberName}", their progress reports, and feedback have been deleted successfully.`
+    );
 
   } catch (error) {
     console.error('Delete member error:', error);
 
     this.authError =
-      'Unable to delete member through the backend.';
+      'Deletion failed. Check the console for details.';
   }
 
   this.cdr.detectChanges();
 }
-
  // =====================================================
   // GROUP MANAGEMENT - DELETE GROUP
   // =====================================================
