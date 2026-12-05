@@ -7,13 +7,14 @@ from pydantic import BaseModel
 from firebase_admin import auth, firestore
 from firebase_config import db
 from security import require_roles
+import logging
 
 
 router = APIRouter(
     prefix="/api/auth",
     tags=["Authentication"]
 )
-
+logger = logging.getLogger(__name__)
 
 # ==========================================
 # REGISTRATION REQUEST MODEL
@@ -132,13 +133,21 @@ def complete_registration(
         "role": selected_role,
         "groupNo": group_no if selected_role == "Member" else ""
     }
+
 @router.delete("/members/{uid}")
-async def delete_member(
+def delete_member(
     uid: str,
-    current_user=Depends(require_roles("Software Manager", "Admin"))
+    current_user=Depends(
+        require_roles("Software Manager", "Admin")
+    )
 ):
     try:
-        target_user = db.collection("users").document(uid).get()
+        logger.info("Delete member started: %s", uid)
+
+        user_ref = db.collection("users").document(uid)
+
+        logger.info("Fetching member profile: %s", uid)
+        target_user = user_ref.get()
 
         if not target_user.exists:
             raise HTTPException(
@@ -154,16 +163,25 @@ async def delete_member(
                 detail="Only members can be deleted."
             )
 
+        logger.info("Deleting Firebase Auth user: %s", uid)
         auth.delete_user(uid)
-        db.collection("users").document(uid).delete()
 
-        return {"message": "Member deleted successfully"}
+        logger.info("Deleting Firestore profile: %s", uid)
+        user_ref.delete()
+
+        logger.info("Member deleted successfully: %s", uid)
+
+        return {
+            "message": "Member deleted successfully"
+        }
 
     except HTTPException:
         raise
 
     except Exception as e:
+        logger.exception("Delete member failed: %s", uid)
+
         raise HTTPException(
             status_code=500,
-            detail=str(e)
+            detail=f"Member deletion failed: {str(e)}"
         )
