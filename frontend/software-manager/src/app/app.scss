@@ -5637,3 +5637,26 @@ top: 12px !important;
 .progress-report-notice {
   color: #ffffff !important;
 }
+/* Delete Progress Report Button */
+.task-progress-reports-page .report-feedback .modal-close {
+  background: #fee2e2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  width: 36px;
+  height: 36px;
+  font-size: 24px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  margin-left: 10px;
+  transition: all 0.2s ease;
+}
+
+.task-progress-reports-page .report-feedback .modal-close:hover {
+  background: #dc2626;
+  color: #ffffff;
+  transform: scale(1.05);
+}

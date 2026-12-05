@@ -1432,7 +1432,46 @@ async sendProgressReportFeedback(
     alert('Failed to send feedback.');
   }
 }
+// =====================================================
+// DELETE PROGRESS REPORT AND FEEDBACK
+// =====================================================
 
+async deleteProgressReport(
+  report: TaskProgressReport
+): Promise<void> {
+  if (!this.isManager && !this.isAdmin) {
+    return;
+  }
+
+  const confirmed = window.confirm(
+    `Are you sure you want to delete the progress report of "${report.memberName}" along with its feedback?`
+  );
+
+  if (!confirmed) {
+    return;
+  }
+
+  try {
+    await deleteDoc(
+      doc(db, 'taskProgressReports', report.id)
+    );
+
+    this.taskProgressReports =
+      this.taskProgressReports.filter(
+        item => item.id !== report.id
+      );
+
+    this.cdr.detectChanges();
+
+    alert('Progress report and feedback deleted successfully!');
+  } catch (error) {
+    console.error('Error deleting progress report:', error);
+
+    alert(
+      'Failed to delete report. Check Firestore permissions and console.'
+    );
+  }
+}
 // =====================================================
 // LIVE TASK STATISTICS
 // ========================================================================================================

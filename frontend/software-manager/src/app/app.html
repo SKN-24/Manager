@@ -2006,6 +2006,14 @@
                 >
                   {{ report.feedback ? 'Update Feedback' : 'Send Feedback' }}
                 </button>
+                <button
+  type="button"
+  class="modal-close"
+  title="Delete report and feedback"
+  (click)="deleteProgressReport(report)"
+>
+  ×
+</button>
               </div>
             </div>
           }
