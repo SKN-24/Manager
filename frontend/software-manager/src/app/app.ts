@@ -24,6 +24,7 @@ import {
 
 import {
   updateDoc,
+  deleteDoc,
   doc,
   setDoc,
   getDoc,
@@ -2826,6 +2827,21 @@ async deleteMember(row: any): Promise<void> {
     await this.apiService.delete(
       `/api/auth/members/${encodeURIComponent(row.uid)}`
     );
+    // Delete all progress reports submitted by this member
+const memberReportsQuery = query(
+  collection(db, 'taskProgressReports'),
+  where('memberUid', '==', row.uid)
+);
+
+const memberReportsSnapshot = await getDocs(
+  memberReportsQuery
+);
+
+await Promise.all(
+  memberReportsSnapshot.docs.map(report =>
+    deleteDoc(doc(db, 'taskProgressReports', report.id))
+  )
+);
 
     this.authError = '';
 await this.loadTasksFromApi();
