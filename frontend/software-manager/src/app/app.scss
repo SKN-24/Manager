@@ -5719,3 +5719,44 @@ top: 12px !important;
   top: 12px;
   right: 12px;
 }
+/* ===== MOBILE OVERVIEW RESPONSIVE FIX ===== */
+
+@media (max-width: 768px) {
+  .dashboard-main,
+  .page-content {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+  }
+
+  .overview-grid,
+  .analytics-chart-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .overview-grid > *,
+  .analytics-chart-grid > * {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .overview-grid .content-card,
+  .overview-grid .dashboard-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .overview-grid canvas,
+  .overview-grid svg {
+    max-width: 100% !important;
+  }
+}
