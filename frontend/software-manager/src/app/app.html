@@ -1568,12 +1568,54 @@
         }
 
         @for (form of createdForms; track form.id) {
+         <article class="form-item">
+  <div>
+    <h4>{{ form.title }}</h4>
+    <p>{{ form.description }}</p>
+    <small>Recipients: {{ form.recipientCount }}</small>
+    <small>Questions: {{ form.questions.length }}</small>
+  </div>
+
+  <button
+    type="button"
+    class="danger-icon-button"
+    title="Delete Form"
+    (click)="deleteCreatedForm(form.id)">
+    ×
+  </button>
+</article>
+        }
+      </section>
+    }
+          </section>
+
+      <!-- FORM RESPONSES -->
+      <section class="content-card form-responses-card">
+        <div class="section-heading">
+          <div>
+            <h3>Form Responses</h3>
+            <p>View submissions from members.</p>
+          </div>
+        </div>
+
+        @if (formResponses.length === 0) {
+          <div class="empty-state compact-empty">
+            <p>No responses submitted yet.</p>
+          </div>
+        }
+
+        @for (response of formResponses; track response.id) {
           <article class="form-item">
             <div>
-              <h4>{{ form.title }}</h4>
-              <p>{{ form.description }}</p>
-              <small>Recipients: {{ form.recipientCount }}</small>
-              <small>Questions: {{ form.questions.length }}</small>
+              <h4>{{ response.formTitle }}</h4>
+              <p><strong>Submitted by:</strong> {{ response.respondentName }}</p>
+
+              @for (question of response.answers | keyvalue; track question.key) {
+                <div class="form-response-answer">
+                  <p><strong>{{ question.key }}</strong></p>
+                  <p>{{ question.value }}</p>
+                </div>
+              }
             </div>
           </article>
         }

@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
+import { CommonModule } from '@angular/common';
 
 import {
   createUserWithEmailAndPassword,
@@ -167,11 +168,20 @@ interface WorkspaceForm {
 
   createdAt?: any;
 }
+interface WorkspaceFormResponse {
+  id: string;
+  formId: string;
+  formTitle: string;
+  respondentUid: string;
+  respondentName: string;
+  answers: { [questionId: string]: any };
+  submittedAt?: any;
+}
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [FormsModule, AiStudio],
+  imports: [FormsModule, CommonModule, AiStudio],
   templateUrl: './app.html',
   styleUrl: './app.scss'
   
@@ -493,11 +503,13 @@ responseNotice = '';
 
   createdForms: WorkspaceForm[] = [];
   receivedForms: WorkspaceForm[] = [];
+  formResponses: WorkspaceFormResponse[] = [];
 
   formNotice = '';
 
   private createdFormsListener?: () => void;
   private receivedFormsListener?: () => void;
+  private formResponsesListener?: () => void;
 
   openFormBuilder(): void {
     if (!this.isManager && !this.isAdmin) {
@@ -691,6 +703,34 @@ removeFormOption(question: FormQuestion, index: number): void {
 
     this.cdr.detectChanges();
   }
+  // DELETE CREATED FORM
+
+async deleteCreatedForm(formId: string): Promise<void> {
+  if (!this.isManager && !this.isAdmin) {
+    return;
+  }
+
+  if (!this.currentUser) {
+    return;
+  }
+
+  const form = this.createdForms.find(item => item.id === formId);
+
+  if (!form || form.senderUid !== this.currentUser.uid) {
+    return;
+  }
+
+  try {
+    await deleteDoc(doc(db, 'workspaceForms', formId));
+
+    this.formNotice = 'Form deleted successfully!';
+    this.cdr.detectChanges();
+  } catch (error) {
+    console.error('Delete form error:', error);
+
+    this.formNotice = 'Unable to delete form. Check Firestore permissions.';
+  }
+}
 
   // OPEN INTERNAL FORM FOR MEMBER
 
@@ -832,9 +872,11 @@ removeFormOption(question: FormQuestion, index: number): void {
   private startFormsListeners(): void {
     this.createdFormsListener?.();
     this.receivedFormsListener?.();
+    this.formResponsesListener?.();
 
     this.createdForms = [];
     this.receivedForms = [];
+    this.formResponses = [];
 
     if (!this.currentUser) {
       return;
@@ -875,6 +917,37 @@ removeFormOption(question: FormQuestion, index: number): void {
         }
       );
     }
+    if (this.isManager || this.isAdmin) {
+  this.formResponsesListener = onSnapshot(
+    collection(db, 'workspaceFormResponses'),
+    snapshot => {
+      this.zone.run(() => {
+        const createdFormIds = this.createdForms.map(form => form.id);
+
+        this.formResponses = snapshot.docs
+          .map(item => {
+            const data = item.data();
+
+            return {
+              id: item.id,
+              formId: data['formId'] || '',
+              formTitle: data['formTitle'] || '',
+              respondentUid: data['respondentUid'] || '',
+              respondentName: data['respondentName'] || '',
+              answers: data['answers'] || {},
+              submittedAt: data['submittedAt'] || null
+            };
+          })
+          .filter(response => createdFormIds.includes(response.formId));
+
+        this.cdr.detectChanges();
+      });
+    },
+    error => {
+      console.error('Form responses listener error:', error);
+    }
+  );
+}
 
     if (this.isMember) {
       const receivedQuery = query(
@@ -920,9 +993,10 @@ removeFormOption(question: FormQuestion, index: number): void {
   private stopFormsListeners(): void {
     this.createdFormsListener?.();
     this.receivedFormsListener?.();
-
+    this.formResponsesListener?.();
     this.createdFormsListener = undefined;
     this.receivedFormsListener = undefined;
+    this.formResponsesListener = undefined;
   }
 
   // =====================================================
