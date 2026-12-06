@@ -732,6 +732,31 @@ async deleteCreatedForm(formId: string): Promise<void> {
   }
 }
 
+async deleteFormResponse(responseId: string): Promise<void> {
+  if (!this.isManager && !this.isAdmin) {
+    return;
+  }
+
+  if (!this.currentUser) {
+    return;
+  }
+
+  try {
+    await deleteDoc(
+      doc(db, 'workspaceFormResponses', responseId)
+    );
+
+    this.formNotice = 'Form response deleted successfully!';
+    this.cdr.detectChanges();
+  } catch (error) {
+    console.error('Delete form response error:', error);
+
+    this.formNotice =
+      'Unable to delete response. Check Firestore permissions.';
+  }
+}
+
+
   // OPEN INTERNAL FORM FOR MEMBER
 
   openInternalForm(form: WorkspaceForm): void {

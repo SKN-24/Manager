@@ -5709,3 +5709,13 @@ top: 12px !important;
   border-radius: 12px;
   background: var(--surface-2, #0f172a);
 }
+.form-response-item {
+  position: relative;
+  padding-right: 48px;
+}
+
+.form-response-item > .danger-icon-button {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}

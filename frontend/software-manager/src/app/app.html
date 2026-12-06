@@ -1591,8 +1591,12 @@
       <section class="content-card form-responses-card">
         <div class="section-heading">
           <div>
-            <h3>Form Responses</h3>
-            <p>View submissions from members.</p>
+            <div class="form-responses-heading">
+  <div>
+    <h3>Form Responses</h3>
+    <p>View submissions from members.</p>
+  </div>
+</div>
           </div>
         </div>
 
@@ -1603,7 +1607,14 @@
         }
 
         @for (response of formResponses; track response.id) {
-          <article class="form-item">
+          <article class="form-item form-response-item">
+  <button
+    type="button"
+    class="danger-icon-button"
+    title="Delete Response"
+    (click)="deleteFormResponse(response.id)">
+    ×
+  </button>
             <div>
               <h4>{{ response.formTitle }}</h4>
               <p><strong>Submitted by:</strong> {{ response.respondentName }}</p>
