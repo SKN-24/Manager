@@ -6103,3 +6103,440 @@ top: 12px !important;
     font-size: 12px;
   }
 }
+
+/* =====================================================
+   MEMBERS ALLOCATION - COMPLETE RESPONSIVE FIX
+===================================================== */
+
+.allocation-page {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: visible;
+}
+
+/* HEADER */
+.allocation-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 22px 24px;
+  margin-bottom: 20px;
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  border-radius: 16px;
+}
+
+.allocation-header h2 {
+  color: #fff !important;
+  font-size: 22px;
+  margin: 0 0 8px;
+}
+
+.allocation-header p {
+  color: #cbd5e1 !important;
+  font-size: 14px;
+  margin: 0;
+}
+
+.allocation-count {
+  color: #c4b5fd !important;
+  background: rgba(139, 92, 246, 0.15);
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* DESKTOP: SHOW TABLE, HIDE CARDS */
+.allocation-desktop {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.allocation-mobile {
+  display: none !important;
+}
+
+.allocation-table-shell {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.allocation-table-scroll {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
+}
+
+.allocation-table {
+  width: 100%;
+  min-width: 1150px;
+  table-layout: auto;
+  border-collapse: collapse;
+}
+
+.allocation-table th,
+.allocation-table td {
+  padding: 16px 12px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  color: #fff !important;
+}
+
+.allocation-table th {
+  background: #1e293b;
+  color: #cbd5e1 !important;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.allocation-table td {
+  overflow-wrap: anywhere;
+}
+
+.allocation-table tbody tr:hover {
+  background: rgba(139, 92, 246, 0.07);
+}
+
+.allocation-table th:last-child,
+.allocation-table td:last-child {
+  text-align: center;
+}
+
+/* MEMBER */
+.allocation-member {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 130px;
+}
+
+.allocation-member strong {
+  color: #fff !important;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.allocation-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(139, 92, 246, 0.2);
+  color: #c4b5fd !important;
+  font-weight: 800;
+}
+
+.allocation-task {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.allocation-task strong {
+  color: #fff !important;
+  overflow-wrap: anywhere;
+}
+
+/* STATUS LABELS */
+.task-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.status-done {
+  color: #6ee7b7 !important;
+  background: rgba(16, 185, 129, 0.16);
+}
+
+.status-progress {
+  color: #93c5fd !important;
+  background: rgba(59, 130, 246, 0.16);
+}
+
+.status-todo {
+  color: #fcd34d !important;
+  background: rgba(245, 158, 11, 0.16);
+}
+
+/* IMPORTANT:
+   allocation-progress is the OUTER CONTAINER.
+   Do not give it a fixed height or overflow:hidden.
+*/
+.allocation-progress {
+  display: block;
+  width: 150px;
+  min-width: 130px;
+  height: auto !important;
+  overflow: visible !important;
+  border-radius: 0;
+  background: transparent !important;
+}
+
+.allocation-progress-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.allocation-progress-top span,
+.allocation-progress-top strong {
+  display: inline-block;
+  color: #fff !important;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.allocation-progress-track {
+  display: block;
+  width: 100%;
+  height: 9px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #334155;
+}
+
+.allocation-progress-fill {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  border-radius: 20px;
+  transition: width 0.3s ease;
+}
+
+.fill-done {
+  background: #10b981;
+}
+
+.fill-progress {
+  background: #3b82f6;
+}
+
+.fill-todo {
+  background: #f59e0b;
+}
+
+/* DELETE BUTTON */
+.danger-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fee2e2;
+  color: #dc2626 !important;
+  cursor: pointer;
+}
+
+.danger-icon-button i {
+  color: #dc2626 !important;
+  font-size: 14px;
+}
+
+.danger-icon-button:hover {
+  background: #dc2626;
+  color: #fff !important;
+}
+
+.danger-icon-button:hover i {
+  color: #fff !important;
+}
+
+/* EMPTY STATE */
+.allocation-empty,
+.allocation-empty-box {
+  padding: 30px 20px;
+  text-align: center;
+  color: #fff !important;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.allocation-empty-box h3,
+.allocation-empty-box p {
+  color: #fff !important;
+}
+
+/* =====================================================
+   MOBILE: HIDE TABLE AND SHOW MEMBER CARDS
+===================================================== */
+
+@media (max-width: 768px) {
+
+  .allocation-page {
+    width: 100%;
+    min-width: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .allocation-header {
+    padding: 16px;
+    gap: 10px;
+  }
+
+  .allocation-header h2 {
+    font-size: 19px;
+  }
+
+  .allocation-header p {
+    font-size: 12px;
+  }
+
+  .allocation-count {
+    font-size: 12px;
+  }
+
+  .allocation-desktop {
+    display: none !important;
+  }
+
+  .allocation-mobile {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .allocation-mobile-card {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 16px;
+    background: #172033;
+    border: 1px solid #334155;
+    border-radius: 14px;
+    overflow: visible;
+  }
+
+  .allocation-mobile-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #334155;
+  }
+
+  .allocation-mobile-header .allocation-member {
+    min-width: 0;
+  }
+
+  .allocation-mobile-header .allocation-member > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .allocation-mobile-header .allocation-member strong {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  .allocation-mobile-header small {
+    color: #cbd5e1 !important;
+    font-size: 12px;
+  }
+
+  .allocation-mobile-details {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 15px 0;
+  }
+
+  .allocation-mobile-details > div {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .allocation-mobile-details span {
+    color: #94a3b8 !important;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .allocation-mobile-details strong {
+    color: #fff !important;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .allocation-mobile-progress {
+    display: block;
+    width: 100%;
+    padding-top: 14px;
+    border-top: 1px solid #334155;
+  }
+
+  .allocation-mobile-progress .allocation-progress-top {
+    margin-bottom: 10px;
+  }
+
+  .allocation-mobile-progress .allocation-progress-top strong {
+    color: #fff !important;
+    font-size: 13px;
+  }
+
+  .allocation-mobile-progress .allocation-progress-track {
+    height: 10px;
+  }
+
+  .allocation-mobile-progress .allocation-progress-fill {
+    height: 100%;
+  }
+
+  .allocation-mobile .danger-icon-button {
+    flex-shrink: 0;
+  }
+}
+
+/* EXTRA SMALL MOBILE */
+@media (max-width: 380px) {
+  .allocation-mobile-card {
+    padding: 12px;
+  }
+
+  .allocation-mobile-header .allocation-member strong {
+    font-size: 12px;
+  }
+}
