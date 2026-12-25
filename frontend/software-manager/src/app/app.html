@@ -955,10 +955,12 @@
           }
         </section>
       }
-      @if (activePage === 'Members Allocation') {
+     
+@if (activePage === 'Members Allocation') {
   <section class="page-content allocation-page">
 
     @if (isAdmin || isManager) {
+
       <div class="allocation-header">
         <div>
           <h2>Members Allocation</h2>
@@ -970,106 +972,165 @@
         </span>
       </div>
 
-     
-<div class="allocation-table-shell">
-  <div class="allocation-table-scroll">
-    <table class="allocation-table">
-      <thead>
-        <tr>
-          <th>Member Name</th>
-          <th>GRP No.</th>
-          <th>Allocated Group</th>
-          <th>Allocated Project</th>
-          <th>Allocated Task</th>
-          <th>Completion</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
+      @if (allocationRows.length > 0) {
 
-      <tbody>
-        @if (allocationRows.length > 0) {
+        <!-- DESKTOP TABLE -->
+        <div class="allocation-desktop">
+          <div class="allocation-table-shell">
+            <div class="allocation-table-scroll">
+              <table class="allocation-table">
+                <thead>
+                  <tr>
+                    <th>Member Name</th>
+                    <th>GRP No.</th>
+                    <th>Allocated Group</th>
+                    <th>Allocated Project</th>
+                    <th>Allocated Task</th>
+                    <th>Completion</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  @for (row of allocationRows; track row.taskId) {
+                    <tr>
+                      <td>
+                        <div class="allocation-member">
+                          <span class="allocation-avatar">
+                            {{ row.memberName.charAt(0).toUpperCase() }}
+                          </span>
+                          <strong>{{ row.memberName }}</strong>
+                        </div>
+                      </td>
+
+                      <td>{{ row.groupNo }}</td>
+                      <td>{{ row.groupName }}</td>
+                      <td>{{ row.projectName }}</td>
+
+                      <td>
+                        <div class="allocation-task">
+                          <strong>{{ row.taskName }}</strong>
+                          <span class="task-status"
+                            [class.status-done]="row.status === 'Done'"
+                            [class.status-progress]="row.status === 'In Progress'"
+                            [class.status-todo]="row.status === 'To Do'">
+                            {{ row.status }}
+                          </span>
+                        </div>
+                      </td>
+
+                      <td>
+                        <div class="allocation-progress">
+                          <div class="allocation-progress-top">
+                            <span>{{ row.status }}</span>
+                            <strong>{{ row.progress }}%</strong>
+                          </div>
+
+                          <div class="allocation-progress-track">
+                            <div
+                              class="allocation-progress-fill"
+                              [class.fill-done]="row.status === 'Done'"
+                              [class.fill-progress]="row.status === 'In Progress'"
+                              [class.fill-todo]="row.status === 'To Do'"
+                              [style.width.%]="row.progress">
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td>
+                        <button
+                          class="danger-icon-button"
+                          title="Delete Member"
+                          (click)="deleteMember(row)">
+                          <i class="fas fa-trash"></i>
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- MOBILE MEMBER CARDS -->
+        <div class="allocation-mobile">
           @for (row of allocationRows; track row.taskId) {
-            <tr>
-              <td>
+            <article class="allocation-mobile-card">
+
+              <div class="allocation-mobile-header">
                 <div class="allocation-member">
                   <span class="allocation-avatar">
                     {{ row.memberName.charAt(0).toUpperCase() }}
                   </span>
-                  <strong>{{ row.memberName }}</strong>
-                </div>
-              </td>
 
-              <td>
-                <span class="allocation-group-number">
-                  {{ row.groupNo }}
-                </span>
-              </td>
-
-              <td>{{ row.groupName }}</td>
-              <td>{{ row.projectName }}</td>
-
-              <td>
-                <div class="allocation-task">
-                  <strong>{{ row.taskName }}</strong>
-                  <span
-                    class="task-status"
-                    [class.status-done]="row.status === 'Done'"
-                    [class.status-progress]="row.status === 'In Progress'"
-                    [class.status-todo]="row.status === 'To Do'">
-                    {{ row.status }}
-                  </span>
-                </div>
-              </td>
-
-              <td>
-                <div class="allocation-progress">
-                  <div class="allocation-progress-top">
-                    <span>{{ row.status }}</span>
-                    <strong>{{ row.progress }}%</strong>
-                  </div>
-
-                  <div class="allocation-progress-track">
-                    <div
-                      class="allocation-progress-fill"
-                      [class.fill-done]="row.status === 'Done'"
-                      [class.fill-progress]="row.status === 'In Progress'"
-                      [class.fill-todo]="row.status === 'To Do'"
-                      [style.width.%]="row.progress">
-                    </div>
+                  <div>
+                    <strong>{{ row.memberName }}</strong>
+                    <small>Group {{ row.groupNo }}</small>
                   </div>
                 </div>
-              </td>
 
-              <td>
                 <button
                   class="danger-icon-button"
                   title="Delete Member"
                   (click)="deleteMember(row)">
                   <i class="fas fa-trash"></i>
                 </button>
-              </td>
-            </tr>
-          }
-        } @else {
-          <tr>
-  <td colspan="7">
-    <div class="allocation-empty-box">
-      <i class="fas fa-users"></i>
-      <h3>No Allocations Yet</h3>
-      <p>
-        Member task allocations will appear here once tasks are assigned.
-      </p>
-    </div>
-  </td>
-</tr>
-        }
-      </tbody>
-    </table>
-  </div>
-</div>
+              </div>
 
+              <div class="allocation-mobile-details">
+                <div>
+                  <span>Allocated Group</span>
+                  <strong>{{ row.groupName }}</strong>
+                </div>
+
+                <div>
+                  <span>Project</span>
+                  <strong>{{ row.projectName }}</strong>
+                </div>
+
+                <div>
+                  <span>Task</span>
+                  <strong>{{ row.taskName }}</strong>
+                </div>
+
+                <div>
+                  <span>Status</span>
+                  <strong>{{ row.status }}</strong>
+                </div>
+              </div>
+
+              <div class="allocation-mobile-progress">
+                <div class="allocation-progress-top">
+                  <strong>Completion</strong>
+                  <strong>{{ row.progress }}%</strong>
+                </div>
+
+                <div class="allocation-progress-track">
+                  <div
+                    class="allocation-progress-fill"
+                    [class.fill-done]="row.status === 'Done'"
+                    [class.fill-progress]="row.status === 'In Progress'"
+                    [class.fill-todo]="row.status === 'To Do'"
+                    [style.width.%]="row.progress">
+                  </div>
+                </div>
+              </div>
+
+            </article>
+          }
+        </div>
 
       } @else {
+        <div class="allocation-empty-box">
+          <i class="fas fa-users"></i>
+          <h3>No Allocations Yet</h3>
+          <p>Member task allocations will appear here once tasks are assigned.</p>
+        </div>
+      }
+
+    } @else {
       <div class="allocation-empty">
         You do not have permission to view member allocations.
       </div>

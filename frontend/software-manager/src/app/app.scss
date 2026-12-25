@@ -5760,3 +5760,203 @@ top: 12px !important;
     max-width: 100% !important;
   }
 }
+
+/* =========================================
+   MEMBER ALLOCATION RESPONSIVE FIX
+========================================= */
+
+.allocation-page {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.allocation-desktop {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.allocation-mobile {
+  display: none;
+}
+
+.allocation-table-shell,
+.allocation-table-scroll {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.allocation-table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.allocation-table {
+  width: 1200px !important;
+  min-width: 1200px !important;
+  table-layout: fixed;
+}
+
+.allocation-progress {
+  width: 100%;
+  min-width: 120px;
+}
+
+.allocation-progress-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.allocation-progress-top strong {
+  flex-shrink: 0;
+  white-space: nowrap;
+  color: #ffffff !important;
+}
+
+.allocation-progress-track {
+  width: 100%;
+  height: 9px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #334155;
+}
+
+.allocation-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  transition: width 0.3s ease;
+}
+
+.fill-done {
+  background: #2de2b5;
+}
+
+.fill-progress {
+  background: #facc15;
+}
+
+.fill-todo {
+  background: #fb7185;
+}
+
+/* MOBILE CARDS */
+
+.allocation-mobile-card {
+  width: 100%;
+  min-width: 0;
+  padding: 17px;
+  margin-bottom: 15px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 15px;
+  background: #101627;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
+}
+
+.allocation-mobile-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.allocation-mobile-header .allocation-member {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.allocation-mobile-header .allocation-member > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.allocation-mobile-header .allocation-member strong {
+  overflow-wrap: anywhere;
+  color: #ffffff !important;
+  font-size: 14px;
+}
+
+.allocation-mobile-header small {
+  color: #a5b4fc !important;
+  font-size: 11px;
+}
+
+.allocation-mobile-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+  padding: 16px 0;
+}
+
+.allocation-mobile-details > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.allocation-mobile-details span {
+  color: #94a3b8 !important;
+  font-size: 10px;
+}
+
+.allocation-mobile-details strong {
+  color: #ffffff !important;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.allocation-mobile-progress {
+  padding-top: 13px;
+  border-top: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.allocation-mobile-progress .allocation-progress-top strong {
+  font-size: 13px;
+}
+
+@media (max-width: 768px) {
+  .allocation-desktop {
+    display: none !important;
+  }
+
+  .allocation-mobile {
+    display: block !important;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .allocation-page {
+    width: 100%;
+    overflow: visible;
+  }
+
+  .allocation-header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .allocation-mobile-card {
+    box-sizing: border-box;
+  }
+}
+
+@media (max-width: 380px) {
+  .allocation-mobile-details {
+    grid-template-columns: 1fr;
+  }
+
+  .allocation-mobile-card {
+    padding: 13px;
+  }
+}
