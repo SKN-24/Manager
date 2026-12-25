@@ -5960,3 +5960,146 @@ top: 12px !important;
     padding: 13px;
   }
 }
+/* =========================================
+   MEMBERS ALLOCATION - RESPONSIVE FIX
+========================================= */
+
+/* Prevent parent containers from hiding content */
+.allocation-desktop,
+.allocation-mobile {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* DESKTOP / LAPTOP TABLE */
+.allocation-desktop {
+  display: block;
+  overflow-x: auto;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
+}
+
+.allocation-table {
+  width: 100% !important;
+  min-width: 1100px !important;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+
+.allocation-table th,
+.allocation-table td {
+  padding: 14px 12px;
+  white-space: normal;
+  vertical-align: middle;
+  color: #ffffff !important;
+  overflow: visible;
+}
+
+.allocation-table th {
+  white-space: nowrap;
+}
+
+/* Keep status text visible */
+.allocation-table [class*="status"],
+.allocation-mobile [class*="status"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  visibility: visible !important;
+  opacity: 1 !important;
+  white-space: nowrap;
+  min-width: fit-content;
+}
+
+/* Keep percentage and progress information visible */
+.allocation-table [class*="progress"],
+.allocation-mobile [class*="progress"] {
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+.allocation-table [class*="progress"],
+.allocation-mobile [class*="progress"] {
+  color: #ffffff !important;
+}
+
+/* Progress bar */
+.allocation-table .progress-track,
+.allocation-mobile .progress-track {
+  display: block;
+  width: 100%;
+  min-width: 90px;
+  height: 9px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.allocation-table .progress-fill,
+.allocation-mobile .progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 20px;
+}
+
+/* MOBILE CARDS */
+.allocation-mobile {
+  display: none;
+}
+
+@media screen and (max-width: 768px) {
+  .allocation-desktop {
+    display: none !important;
+  }
+
+  .allocation-mobile {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    width: 100%;
+  }
+
+  .allocation-mobile > * {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .allocation-mobile * {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .allocation-mobile [class*="status"] {
+    width: fit-content;
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .allocation-mobile [class*="progress"] {
+    display: block;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+
+  .allocation-mobile .progress-track {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .allocation-mobile .progress-fill {
+    min-width: 0;
+  }
+}
+
+/* Small mobile screens */
+@media screen and (max-width: 400px) {
+  .allocation-mobile {
+    gap: 10px;
+  }
+
+  .allocation-mobile [class*="status"] {
+    font-size: 12px;
+  }
+}
