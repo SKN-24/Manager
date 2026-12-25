@@ -283,6 +283,17 @@ export class App implements OnDestroy {
   showCreateProject = false;
   showCreateTask = false;
 
+  // EDIT PROJECT / TASK
+showEditProject = false;
+showEditTask = false;
+
+editingProjectId = '';
+editingTaskId = '';
+newTaskProjectId = '';
+newTaskAssignedToUid = '';
+editingTaskStatus: 'To Do' | 'In Progress' | 'Done' = 'To Do';
+editingTaskAttachments: TaskAttachment[] = [];
+
   authMode: 'register' | 'login' = 'register';
 
   showPassword = false;
@@ -2943,7 +2954,66 @@ alert(error.error?.detail || JSON.stringify(error.error));
 
     this.cdr.detectChanges();
   }
-  
+  openEditProject(project: Project): void {
+  if (!this.isManager && !this.isAdmin) return;
+
+  this.editingProjectId = project.id;
+
+  this.newProject = {
+    name: project.name || '',
+    description: project.description || '',
+    startDate: project.startDate || '',
+    deadline: project.deadline || '',
+    priority: project.priority || 'Medium',
+    status: project.status || 'Planning'
+  };
+
+  this.authError = '';
+  this.showEditProject = true;
+}
+
+closeEditProject(): void {
+  this.showEditProject = false;
+  this.editingProjectId = '';
+  this.authError = '';
+}
+
+async saveProjectChanges(): Promise<void> {
+  if (
+    (!this.isManager && !this.isAdmin) ||
+    !this.currentUser ||
+    !this.editingProjectId
+  ) return;
+
+  if (!this.newProject.name.trim()) {
+    this.authError = 'Enter a project name.';
+    return;
+  }
+
+  try {
+    await this.apiService.put(
+      `/api/projects/${this.editingProjectId}`,
+      {
+        name: this.newProject.name.trim(),
+        description: this.newProject.description.trim(),
+        startDate: this.newProject.startDate,
+        deadline: this.newProject.deadline,
+        priority: this.newProject.priority,
+        status: this.newProject.status
+      }
+    );
+
+    await this.loadProjectsFromApi();
+
+    this.closeEditProject();
+    this.authError = '';
+  } catch (error: any) {
+    console.error('Project update error:', error);
+    this.authError = error.message || 'Unable to update project.';
+  }
+
+  this.cdr.detectChanges();
+}
   // =====================================================
 // MEMBER MANAGEMENT - DELETE MEMBER
 // =====================================================
@@ -3254,7 +3324,110 @@ async deleteMember(row: any): Promise<void> {
     }
   }
 
+openEditTask(task: ProjectTask): void {
+  if (!this.isManager && !this.isAdmin) return;
 
+  this.editingTaskId = task.id;
+
+  this.newTaskProjectId = task.projectId || '';
+  this.newTaskAssignedToUid = task.assignedToUid || '';
+
+  this.newTask = {
+    groupName: task.groupName || '',
+    title: task.title || '',
+    description: task.description || '',
+    assignedToName: task.assignedToName || '',
+    priority: task.priority || 'Medium',
+    deadline: task.deadline || ''
+  };
+
+  this.editingTaskStatus = task.status || 'To Do';
+  this.editingTaskAttachments = task.attachments || [];
+
+  this.authError = '';
+  this.showEditTask = true;
+}
+
+editTaskById(taskId: string): void {
+  const task = this.tasks.find(item => item.id === taskId);
+
+  if (!task) {
+    this.authError = 'Task not found.';
+    return;
+  }
+
+  this.openEditTask(task);
+}
+
+closeEditTask(): void {
+  this.showEditTask = false;
+  this.editingTaskId = '';
+  this.newTaskProjectId = '';
+  this.newTaskAssignedToUid = '';
+  this.editingTaskAttachments = [];
+  this.authError = '';
+}
+
+async saveTaskChanges(): Promise<void> {
+  if (
+    (!this.isManager && !this.isAdmin) ||
+    !this.currentUser ||
+    !this.editingTaskId
+  ) return;
+
+  this.authError = '';
+
+  if (!this.newTaskProjectId) {
+    this.authError = 'Select a project.';
+    return;
+  }
+
+  if (
+    !this.newTask.groupName.trim() ||
+    !this.newTask.title.trim() ||
+    !this.newTaskAssignedToUid
+  ) {
+    this.authError = 'Enter the group name, task title and assigned member.';
+    return;
+  }
+
+  const selectedMember = this.teamMembers.find(
+    member => member.uid === this.newTaskAssignedToUid
+  );
+
+  if (!selectedMember) {
+    this.authError = 'Selected member was not found. Please select a valid member.';
+    return;
+  }
+
+  try {
+    await this.apiService.put(
+      `/api/tasks/${this.editingTaskId}`,
+      {
+        projectId: this.newTaskProjectId,
+        groupName: this.newTask.groupName.trim(),
+        title: this.newTask.title.trim(),
+        description: this.newTask.description.trim(),
+        assignedToUid: selectedMember.uid,
+        assignedToName: selectedMember.fullName,
+        priority: this.newTask.priority,
+        status: this.editingTaskStatus,
+        deadline: this.newTask.deadline,
+        attachments: this.editingTaskAttachments
+      }
+    );
+
+    await this.loadTasksFromApi();
+
+    this.closeEditTask();
+    this.authError = '';
+  } catch (error: any) {
+    console.error('Task update error:', error);
+    this.authError = error.message || 'Unable to update task.';
+  }
+
+  this.cdr.detectChanges();
+}
   // =====================================================
   // TASK STATUS - FASTAPI
   // =====================================================
@@ -3267,17 +3440,17 @@ async deleteMember(row: any): Promise<void> {
     );
   }
 
-  canUpdateTask(task: ProjectTask): boolean {
-    if (this.isManager) {
-      return true;
-    }
-
-    return !!(
-      this.isMember &&
-      this.currentUser &&
-      task.assignedToUid === this.currentUser.uid
-    );
+ canUpdateTask(task: ProjectTask): boolean {
+  if (this.isManager || this.isAdmin) {
+    return true;
   }
+
+  return !!(
+    this.isMember &&
+    this.currentUser &&
+    task.assignedToUid === this.currentUser.uid
+  );
+}
 
   async changeTaskStatus(
     task: ProjectTask,

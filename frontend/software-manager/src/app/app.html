@@ -651,6 +651,15 @@
               >
                 {{ selectedProjectId === project.id ? 'Selected' : 'View Tasks' }}
               </button>
+              @if (isManager || isAdmin) {
+  <button
+    type="button"
+    class="secondary-button"
+    (click)="openEditProject(project)"
+  >
+    Edit Project
+  </button>
+}
 
               @if (isManager) {
                 <button
@@ -715,42 +724,59 @@
                   <th>Priority</th>
                   <th>Deadline</th>
                   <th>Status</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
 
               <tbody>
-                @for (task of selectedProjectTasks; track task.id) {
-                  <tr>
-                    <td><strong>{{ task.title }}</strong></td>
-                    <td>{{ task.groupName }}</td>
-                    <td>{{ task.assignedToName }}</td>
-                    <td>
-                      <span
-                        class="priority-badge"
-                        [class]="'priority-badge ' + task.priority.toLowerCase()"
-                      >
-                        {{ task.priority }}
-                      </span>
-                    </td>
-                    <td>{{ formatDate(task.deadline) }}</td>
-                    <td>
-                      @if (canUpdateTask(task)) {
-                        <select
-                          [ngModel]="task.status"
-                          (ngModelChange)="changeTaskStatus(task, $event)"
-                          [name]="'projectTaskStatus' + task.id"
-                        >
-                          <option value="To Do">To Do</option>
-                          <option value="In Progress">In Progress</option>
-                          <option value="Done">Done</option>
-                        </select>
-                      } @else {
-                        <span class="status-badge">{{ task.status }}</span>
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
+  @for (task of selectedProjectTasks; track task.id) {
+    <tr>
+      <td><strong>{{ task.title }}</strong></td>
+
+      <td>{{ task.groupName }}</td>
+
+      <td>{{ task.assignedToName }}</td>
+
+      <td>
+        <span
+          class="priority-badge"
+          [class]="'priority-badge ' + task.priority.toLowerCase()"
+        >
+          {{ task.priority }}
+        </span>
+      </td>
+
+      <td>{{ formatDate(task.deadline) }}</td>
+
+      <td>
+        @if (canUpdateTask(task)) {
+          <select
+            [ngModel]="task.status"
+            (ngModelChange)="changeTaskStatus(task, $event)"
+          >
+            <option value="To Do">To Do</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Done">Done</option>
+          </select>
+        } @else {
+          {{ task.status }}
+        }
+      </td>
+
+      <td>
+        @if (isManager || isAdmin) {
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="openEditTask(task)"
+          >
+            Edit
+          </button>
+        }
+      </td>
+    </tr>
+  }
+</tbody>
             </table>
           </div>
         } @else {
@@ -868,6 +894,17 @@
                       <span class="status-badge">{{ task.status }}</span>
                     }
                   </div>
+                  <!-- EDIT TASK BUTTON -->
+@if (isManager || isAdmin) {
+  <button
+    type="button"
+    class="secondary-button"
+    (click)="openEditTask(task)"
+  >
+    <i class="fas fa-edit"></i>
+    Edit Task
+  </button>
+}
                 </article>
               }
             </div>
@@ -1039,13 +1076,23 @@
                       </td>
 
                       <td>
-                        <button
-                          class="danger-icon-button"
-                          title="Delete Member"
-                          (click)="deleteMember(row)">
-                          <i class="fas fa-trash"></i>
-                        </button>
-                      </td>
+  <!-- EDIT TASK BUTTON -->
+  <button
+    type="button"
+    class="secondary-button"
+    title="Edit Task"
+    (click)="editTaskById(row.taskId)">
+    Edit Task
+  </button>
+
+  <!-- EXISTING DELETE MEMBER BUTTON -->
+  <button
+    class="danger-icon-button"
+    title="Delete Member"
+    (click)="deleteMember(row)">
+    <i class="fas fa-trash"></i>
+  </button>
+</td>
                     </tr>
                   }
                 </tbody>
@@ -1070,6 +1117,13 @@
                     <small>Group {{ row.groupNo }}</small>
                   </div>
                 </div>
+                <button
+  type="button"
+  class="secondary-button"
+  title="Edit Task"
+  (click)="editTaskById(row.taskId)">
+  Edit Task
+</button>
 
                 <button
                   class="danger-icon-button"
@@ -2196,6 +2250,95 @@
     </section>
   </div>
 }
+@if (showEditProject) {
+  <div class="modal-backdrop" (click)="closeEditProject()">
+    <section class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">PROJECT MANAGEMENT</span>
+          <h2>Edit Project</h2>
+          <p>Update the selected project's details.</p>
+        </div>
+        <button type="button" class="modal-close" (click)="closeEditProject()">×</button>
+      </div>
+
+      <form class="modal-form" (ngSubmit)="saveProjectChanges()">
+        <label>Project name *</label>
+        <input
+          type="text"
+          name="editProjectName"
+          [(ngModel)]="newProject.name"
+          placeholder="Enter project name"
+          required
+        />
+
+        <label>Description</label>
+        <textarea
+          name="editProjectDescription"
+          [(ngModel)]="newProject.description"
+          placeholder="Describe the project..."
+          rows="3"
+        ></textarea>
+
+        <div class="form-grid-two">
+          <div>
+            <label>Start date</label>
+            <input
+              type="date"
+              name="editProjectStartDate"
+              [(ngModel)]="newProject.startDate"
+            />
+          </div>
+          <div>
+            <label>Deadline</label>
+            <input
+              type="date"
+              name="editProjectDeadline"
+              [(ngModel)]="newProject.deadline"
+            />
+          </div>
+        </div>
+
+        <div class="form-grid-two">
+          <div>
+            <label>Priority</label>
+            <select name="editProjectPriority" [(ngModel)]="newProject.priority">
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+          <div>
+            <label>Status</label>
+            <select name="editProjectStatus" [(ngModel)]="newProject.status">
+              <option value="Planning">Planning</option>
+              <option value="Active">Active</option>
+              <option value="On Hold">On Hold</option>
+              <option value="Completed">Completed</option>
+            </select>
+          </div>
+        </div>
+
+        @if (authError) {
+          <div class="alert alert-error">{{ authError }}</div>
+        }
+
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="closeEditProject()"
+          >
+            Cancel
+          </button>
+          <button type="submit" class="primary-button">
+            Save Changes
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+}
 
 @if (showCreateTask) {
   <div class="modal-backdrop" (click)="closeCreateTask()">
@@ -2267,6 +2410,133 @@
             {{ uploadingTask ? 'Creating task...' : 'Create Task' }}
           </button>
         </div>
+      </form>
+    </section>
+  </div>
+}
+
+@if (showEditTask) {
+  <div class="modal-backdrop" (click)="closeEditTask()">
+    <section class="modal-card" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">TASK MANAGEMENT</span>
+          <h2>Edit Task</h2>
+          <p>Update task details and member allocation.</p>
+        </div>
+
+        <button
+          type="button"
+          class="modal-close"
+          (click)="closeEditTask()"
+        >×</button>
+      </div>
+
+      <form class="modal-form" (ngSubmit)="saveTaskChanges()">
+
+        <label>Project</label>
+        <select
+          name="editTaskProject"
+          [(ngModel)]="newTaskProjectId"
+          required
+        >
+          @for (project of projects; track project.id) {
+            <option [value]="project.id">{{ project.name }}</option>
+          }
+        </select>
+
+        <label>Group name *</label>
+        <input
+          type="text"
+          name="editTaskGroup"
+          [(ngModel)]="newTask.groupName"
+          placeholder="Example: Group 2"
+          required
+        />
+
+        <label>Task title *</label>
+        <input
+          type="text"
+          name="editTaskTitle"
+          [(ngModel)]="newTask.title"
+          placeholder="Enter task title"
+          required
+        />
+
+        <label>Description</label>
+        <textarea
+          name="editTaskDescription"
+          [(ngModel)]="newTask.description"
+          rows="3"
+          placeholder="Describe the task..."
+        ></textarea>
+
+        <label>Assign to registered Member *</label>
+        <select
+          name="editTaskMember"
+          [(ngModel)]="newTaskAssignedToUid"
+          required
+        >
+          <option value="">Select a member</option>
+          @for (member of teamMembers; track member.uid) {
+            <option [value]="member.uid">
+              {{ member.fullName }} (Group {{ member.groupNo || 'N/A' }})
+            </option>
+          }
+        </select>
+
+        <div class="form-grid-two">
+          <div>
+            <label>Priority</label>
+            <select
+              name="editTaskPriority"
+              [(ngModel)]="newTask.priority"
+            >
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+
+          <div>
+            <label>Status</label>
+            <select
+              name="editTaskStatus"
+              [(ngModel)]="editingTaskStatus"
+            >
+              <option value="To Do">To Do</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Done">Done</option>
+            </select>
+          </div>
+        </div>
+
+        <label>Deadline</label>
+        <input
+          type="date"
+          name="editTaskDeadline"
+          [(ngModel)]="newTask.deadline"
+        />
+
+        @if (authError) {
+          <div class="alert alert-error">{{ authError }}</div>
+        }
+
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="closeEditTask()"
+          >
+            Cancel
+          </button>
+
+          <button type="submit" class="primary-button">
+            Save Changes
+          </button>
+        </div>
+
       </form>
     </section>
   </div>
