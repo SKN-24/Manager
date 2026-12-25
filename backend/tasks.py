@@ -137,11 +137,11 @@ def get_task(
     }
 
 
+
 # ==========================================
 # UPDATE TASK
-# Manager: All task fields
+# Manager/Admin: All task fields
 # Member: Own task status only
-# Admin: No updates
 # ==========================================
 
 @router.put("/{task_id}")
@@ -176,10 +176,14 @@ def update_task(
                 detail="No update information provided"
             )
 
-        if current_user["role"] == "Software Manager":
+        role = current_user["role"]
+
+        # Manager and Admin can edit all task fields.
+        if role in ("Software Manager", "Admin"):
             pass
 
-        elif current_user["role"] == "Member":
+        # Members can update only their own task status.
+        elif role == "Member":
 
             if existing_task.get("assignedToUid") != current_user["uid"]:
                 raise HTTPException(
@@ -233,6 +237,7 @@ def update_task(
             status_code=500,
             detail=f"Could not update task: {str(error)}"
         )
+
 
 
 # ==========================================

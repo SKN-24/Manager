@@ -23,7 +23,7 @@ COLLECTION = "projects"
 @router.post("/")
 def create_project(
     project: ProjectCreate,
-    current_user=Depends(require_roles("Software Manager"))
+    current_user=Depends(require_roles("Software Manager", "Admin"))
 ):
     try:
         project_data = project.model_dump()
@@ -121,7 +121,7 @@ def get_project(
 def update_project(
     project_id: str,
     project: ProjectUpdate,
-    current_user=Depends(require_roles("Software Manager"))
+    current_user=Depends(require_roles("Software Manager", "Admin"))
 ):
     try:
         document = (

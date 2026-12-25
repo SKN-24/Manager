@@ -6757,3 +6757,144 @@ top: 12px !important;
     width: 100%;
   }
 }
+
+/* =====================================================
+   GLOW EFFECT - PROJECT AND TASK ACTION BUTTONS
+===================================================== */
+
+/* PROJECT CARD BUTTONS:
+   View Tasks, Selected, Edit Project */
+
+.project-card-actions button:not(.danger-icon-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 39px;
+  padding: 0 16px;
+
+  border: 1px solid rgba(167, 139, 250, 0.65);
+  border-radius: 10px;
+
+  background: linear-gradient(
+    110deg,
+    rgba(124, 58, 237, 0.30),
+    rgba(79, 70, 229, 0.28),
+    rgba(13, 148, 136, 0.22)
+  );
+
+  color: #ffffff !important;
+  font-size: 12px;
+  font-weight: 800;
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.35);
+
+  box-shadow:
+    0 0 8px rgba(139, 92, 246, 0.30),
+    inset 0 0 8px rgba(167, 139, 250, 0.10);
+
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+/* PROJECT BUTTON HOVER */
+
+.project-card-actions button:not(.danger-icon-button):hover {
+  color: #ffffff !important;
+
+  border-color: #a78bfa;
+
+  background: linear-gradient(
+    110deg,
+    #7c3aed,
+    #6366f1,
+    #0d9488
+  );
+
+  box-shadow:
+    0 0 10px rgba(139, 92, 246, 0.65),
+    0 0 22px rgba(99, 102, 241, 0.45),
+    0 0 32px rgba(13, 148, 136, 0.20);
+
+  transform: translateY(-2px);
+}
+
+/* TASK EDIT BUTTONS */
+
+.task-list-card .secondary-button,
+.page-content .secondary-button {
+  color: #ffffff !important;
+  border: 1px solid rgba(129, 140, 248, 0.65);
+
+  background: linear-gradient(
+    110deg,
+    rgba(124, 58, 237, 0.25),
+    rgba(79, 70, 229, 0.25)
+  );
+
+  box-shadow:
+    0 0 8px rgba(124, 58, 237, 0.25),
+    inset 0 0 7px rgba(167, 139, 250, 0.08);
+
+  text-shadow: 0 0 7px rgba(255, 255, 255, 0.3);
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+/* TASK EDIT HOVER */
+
+.task-list-card .secondary-button:hover,
+.page-content .secondary-button:hover {
+  color: #ffffff !important;
+  border-color: #a78bfa;
+
+  background: linear-gradient(
+    110deg,
+    #7c3aed,
+    #6366f1
+  );
+
+  box-shadow:
+    0 0 10px rgba(139, 92, 246, 0.65),
+    0 0 22px rgba(99, 102, 241, 0.40);
+
+  transform: translateY(-2px);
+}
+
+/* ALLOCATION EDIT TASK BUTTON */
+
+.allocation-mobile-card .secondary-button,
+.page-content button.secondary-button {
+  color: #ffffff !important;
+}
+
+/* EDIT ICON */
+
+.project-card-actions button i,
+.task-list-card button i,
+.page-content button.secondary-button i {
+  color: #ffffff !important;
+  font-size: 13px;
+}
+
+/* SELECTED PROJECT BUTTON */
+
+.project-card-actions button:focus-visible,
+.task-list-card button:focus-visible,
+.page-content button.secondary-button:focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: 3px;
+
+  box-shadow:
+    0 0 12px rgba(167, 139, 250, 0.75),
+    0 0 25px rgba(99, 102, 241, 0.45);
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+  .project-card-actions button:not(.danger-icon-button) {
+    min-height: 37px;
+    padding: 0 11px;
+    font-size: 11px;
+  }
+}

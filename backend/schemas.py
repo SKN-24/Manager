@@ -69,6 +69,9 @@ class TaskCreate(BaseModel):
 
 
 class TaskUpdate(BaseModel):
+    projectId: Optional[str] = None
+    groupName: Optional[str] = None
+
     title: Optional[str] = None
     description: Optional[str] = None
 
