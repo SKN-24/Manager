@@ -6898,3 +6898,72 @@ top: 12px !important;
     font-size: 11px;
   }
 }
+
+/* =====================================================
+   TASK SUMMARY STRIP - TEXT VISIBILITY & GLOW
+===================================================== */
+
+.task-summary-strip {
+  background: rgba(30, 41, 59, 0.95);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 12px;
+  padding: 13px 16px;
+  box-shadow:
+    0 0 12px rgba(99, 102, 241, 0.12),
+    inset 0 0 10px rgba(255, 255, 255, 0.02);
+}
+
+.task-summary-strip div {
+  color: #ffffff !important;
+  font-size: 12px;
+  font-weight: 700;
+  text-shadow: 0 0 7px rgba(255, 255, 255, 0.25);
+}
+
+.task-summary-strip strong {
+  color: #ffffff !important;
+  font-size: 14px;
+  font-weight: 900;
+  text-shadow: 0 0 9px rgba(255, 255, 255, 0.35);
+}
+
+/* COLORED STATUS INDICATORS */
+
+.task-summary-strip .red-dot {
+  background: #fb7185 !important;
+  box-shadow: 0 0 9px rgba(251, 113, 133, 0.85);
+}
+
+.task-summary-strip .yellow-dot {
+  background: #facc15 !important;
+  box-shadow: 0 0 9px rgba(250, 204, 21, 0.85);
+}
+
+.task-summary-strip .green-dot {
+  background: #2de2b5 !important;
+  box-shadow: 0 0 9px rgba(45, 226, 181, 0.85);
+}
+
+/* KEEP STATUS TEXT BRIGHT */
+
+.task-summary-strip span:not(.legend-dot) {
+  color: #ffffff !important;
+}
+
+/* MOBILE VISIBILITY */
+
+@media (max-width: 600px) {
+  .task-summary-strip {
+    padding: 11px;
+    gap: 12px;
+  }
+
+  .task-summary-strip div {
+    color: #ffffff !important;
+    font-size: 11px;
+  }
+
+  .task-summary-strip strong {
+    font-size: 13px;
+  }
+}
