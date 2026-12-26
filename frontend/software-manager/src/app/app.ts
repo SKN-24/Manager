@@ -1535,9 +1535,8 @@ if (selectedTask.assignedToUid !== this.currentUser.uid) {
     this.progressReportLearned = '';
     this.progressReportStatus = 'In Progress';
     this.progressReportEvidenceLinks = '';
-if (this.isMember) {
-  await this.loadMemberDashboardData();
-}
+
+await this.loadMemberDashboardData();
   } catch (error) {
     console.error('Progress report submission error:', error);
 
@@ -1557,20 +1556,19 @@ private startProgressReportListener(): void {
   this.progressReportListener?.();
   this.taskProgressReports = [];
 
- if (!this.currentUser) {
-  return;
-}
+  if (!this.currentUser) {
+    return;
+  }
 
   const reportsQuery = this.isManager || this.isAdmin
-  ? query(
-      collection(db, 'taskProgressReports'),
-      orderBy('createdAt', 'desc')
-    )
-  : query(
-      collection(db, 'taskProgressReports'),
-      where('memberUid', '==', this.currentUser.uid),
-      orderBy('createdAt', 'desc')
-    );
+    ? query(
+        collection(db, 'taskProgressReports'),
+        orderBy('createdAt', 'desc')
+      )
+    : query(
+        collection(db, 'taskProgressReports'),
+        where('memberUid', '==', this.currentUser.uid)
+      );
 
   this.progressReportListener = onSnapshot(
     reportsQuery,
@@ -1591,13 +1589,27 @@ private startProgressReportListener(): void {
             status: data['status'] || 'In Progress',
             evidenceLinks: data['evidenceLinks'] || [],
             reportDate: data['reportDate'] || '',
-createdAt: data['createdAt'] || null,
-
-feedback: data['feedback'] || '',
-feedbackBy: data['feedbackBy'] || '',
-feedbackAt: data['feedbackAt'] || null
+            createdAt: data['createdAt'] || null,
+            feedback: data['feedback'] || '',
+            feedbackBy: data['feedbackBy'] || '',
+            feedbackAt: data['feedbackAt'] || null
           } as TaskProgressReport;
         });
+
+        // Sort Member reports by newest first.
+        if (!this.isManager && !this.isAdmin) {
+          this.taskProgressReports.sort((a, b) => {
+            const dateA = a.createdAt?.toDate
+              ? a.createdAt.toDate().getTime()
+              : 0;
+
+            const dateB = b.createdAt?.toDate
+              ? b.createdAt.toDate().getTime()
+              : 0;
+
+            return dateB - dateA;
+          });
+        }
 
         this.cdr.detectChanges();
       });
@@ -1607,14 +1619,13 @@ feedbackAt: data['feedbackAt'] || null
 
       this.zone.run(() => {
         this.progressReportNotice =
-          'Unable to load reports. Check Firestore permissions.';
+          'Unable to load reports. Please contact the manager.';
 
         this.cdr.detectChanges();
       });
     }
   );
 }
-
 // =====================================================
 // SEND FEEDBACK TO MEMBER
 // =====================================================
