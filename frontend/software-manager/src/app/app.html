@@ -293,6 +293,7 @@
       <span class="nav-icon">
         @switch (item) {
           @case ('Overview') { ◫ }
+          @case ('Group-wise Dashboard') { ▦ }
           @case ('Projects') { ▣ }
           @case ('My Groups') { ◉ }
           @case ('All Tasks') { ☑ }
@@ -495,97 +496,187 @@
           </section>
         </section>
       }
-      @if (activePage === 'Group-wise Dashboard') {
+@if (activePage === 'Group-wise Dashboard') {
   <div class="page-content group-wise-dashboard">
+
     <div class="page-header">
       <h2>Group-wise Dashboard</h2>
-      <p>Monitor member tasks, progress reports, and feedback across all six groups.</p>
+      <p>
+        Monitor member tasks, progress reports, and feedback
+        across your accessible groups.
+      </p>
     </div>
 
-   <div class="groups-grid">
-  @for (group of [2, 5, 8, 11, 14, 17]; track group) {
-    <div
-  class="modal-card group-dashboard-card"
-  (click)="openGroupDashboard(group)">
-      <h3>Group {{ group }}</h3>
+    @if (dashboardGroups.length > 0) {
 
-<p>
-  <strong>Members:</strong>
-  {{ getGroupMembers(group).length }}
-</p>
+      <div class="groups-grid">
 
-<p>
-  <strong>Allocated Tasks:</strong>
-  {{ getGroupTasks(group).length }}
-</p>
+        @for (group of dashboardGroups; track group) {
 
-<p>
-  <strong>Completed Tasks:</strong>
-  {{ getGroupCompletedTaskCount(group) }}
-</p>
+          <div
+            class="modal-card group-dashboard-card"
+            (click)="openGroupDashboard(group)"
+          >
 
-<p>
-  <strong>Progress Reports:</strong>
-  {{ getGroupReports(group).length }}
-</p>
-<p>
-  <strong>Task Completion:</strong>
-  {{ getGroupTaskProgress(group) }}%
-</p>
-<p>
-  <strong>Feedback Given:</strong>
-  {{ getGroupFeedbackCount(group) }}
-</p>
-      <button
-        class="primary-btn"
-        (click)="activePage = 'Task Progress Reports'">
-        View Progress Reports
-      </button>
-    </div>
-  }
-</div>
+            <h3>Group {{ group }}</h3>
 
-@if (selectedDashboardGroup !== null) {
-  <div class="group-detail-section">
-    <div class="page-header">
-      <h2>Group {{ selectedDashboardGroup }} Details</h2>
-      <p>Members, allocated tasks, progress reports and feedback.</p>
-    </div>
+            <p>
+              <strong>Members:</strong>
+              {{ getGroupMembers(group).length }}
+            </p>
 
-    <div class="projects-grid">
-      @for (member of getGroupMembers(selectedDashboardGroup); track member.uid) {
-        <div class="modal-card">
-          <h3>{{ member.fullName }}</h3>
-          <p>{{ member.email }}</p>
+            <p>
+              <strong>Allocated Tasks:</strong>
+              {{ getGroupTasks(group).length }}
+            </p>
 
-          <h4>Allocated Tasks</h4>
+            <p>
+              <strong>Completed Tasks:</strong>
+              {{ getGroupCompletedTaskCount(group) }}
+            </p>
 
-          @for (task of getMemberTasks(selectedDashboardGroup, member.uid); track task.id) {
-            <div class="report-details">
-              <h4>{{ task.title }}</h4>
-              <p><strong>Status:</strong> {{ task.status }}</p>
+            <p>
+              <strong>Progress Reports:</strong>
+              {{ getGroupReports(group).length }}
+            </p>
 
-             @for (report of getMemberTaskReports(task.id, member.uid); track report.id) {
-                <p><strong>Member Progress:</strong> {{ report.workDone }}</p>
-                <p><strong>Learned:</strong> {{ report.learned }}</p>
+            <p>
+              <strong>Task Completion:</strong>
+              {{ getGroupTaskProgress(group) }}%
+            </p>
 
-                <div class="report-feedback">
-                  <h4>Manager / Admin Feedback</h4>
-                  @if (report.feedback) {
-                    <p>{{ report.feedback }}</p>
-                    <small>{{ report.feedbackBy }}</small>
-                  } @else {
-                    <p>Feedback is pending.</p>
-                  }
-                </div>
-              }
-            </div>
-          }
+            <p>
+              <strong>Feedback Given:</strong>
+              {{ getGroupFeedbackCount(group) }}
+            </p>
+
+            <button
+              type="button"
+              class="primary-btn"
+              (click)="
+                $event.stopPropagation();
+                openGroupDashboard(group)
+              "
+            >
+              View Group Details
+            </button>
+
+          </div>
+
+        }
+
+      </div>
+
+    } @else {
+
+      <div class="empty-state">
+        <h3>No assigned groups available</h3>
+        <p>
+          Groups will appear here once tasks are allocated to you.
+        </p>
+      </div>
+
+    }
+
+
+    @if (selectedDashboardGroup !== null) {
+
+      <div class="group-detail-section">
+
+        <div class="page-header">
+          <h2>Group {{ selectedDashboardGroup }} Details</h2>
+          <p>
+            Members, allocated tasks, progress reports and feedback.
+          </p>
         </div>
-      }
-    </div>
-  </div>
-}
+
+        <div class="projects-grid">
+
+          @for (
+            member of getGroupMembers(selectedDashboardGroup);
+            track member.uid
+          ) {
+
+            <div class="modal-card">
+
+              <h3>{{ member.fullName }}</h3>
+              <p>{{ member.email }}</p>
+
+              <h4>Allocated Tasks</h4>
+
+              @for (
+                task of getMemberTasks(
+                  selectedDashboardGroup,
+                  member.uid
+                );
+                track task.id
+              ) {
+
+                <div class="report-details">
+
+                  <h4>{{ task.title }}</h4>
+
+                  <p>
+                    <strong>Status:</strong>
+                    {{ task.status }}
+                  </p>
+
+                  @for (
+                    report of getMemberTaskReports(
+                      task.id,
+                      member.uid
+                    );
+                    track report.id
+                  ) {
+
+                    <p>
+                      <strong>Member Progress:</strong>
+                      {{ report.workDone }}
+                    </p>
+
+                    <p>
+                      <strong>Learned:</strong>
+                      {{ report.learned }}
+                    </p>
+
+                    <p>
+                      <strong>Report Status:</strong>
+                      {{ report.status }}
+                    </p>
+
+                    <div class="report-feedback">
+
+                      <h4>Manager / Admin Feedback</h4>
+
+                      @if (report.feedback) {
+
+                        <p>{{ report.feedback }}</p>
+                        <small>{{ report.feedbackBy }}</small>
+
+                      } @else {
+
+                        <p>Feedback is pending.</p>
+
+                      }
+
+                    </div>
+
+                  }
+
+                </div>
+
+              }
+
+            </div>
+
+          }
+
+        </div>
+
+      </div>
+
+    }
+
   </div>
 }
 
@@ -1433,6 +1524,63 @@
               <div class="empty-state compact-empty"><p>Group analytics will appear when tasks are assigned.</p></div>
             }
           </section>
+          <section class="content-card analytics-section">
+
+  <div class="section-heading">
+    <div>
+      <h3>Member-wise Performance</h3>
+      <p>Compare task completion across members in each group.</p>
+    </div>
+  </div>
+
+  @if (groups.length) {
+    @for (group of groups; track group) {
+
+      <div class="member-performance-group">
+
+        <h4>{{ group }}</h4>
+
+        @for (
+          member of getMemberPerformanceForGroup(group);
+          track member.uid
+        ) {
+
+          <div class="performance-row">
+
+            <div class="performance-row-heading">
+              <strong>{{ member.name }}</strong>
+
+              <span>
+                {{ member.completed }}/{{ member.total }} completed
+                · {{ member.progress }}%
+              </span>
+            </div>
+
+            <div class="analytics-bar-track performance-track">
+              <div
+                class="analytics-bar green-bar"
+                [style.width.%]="member.progress">
+              </div>
+            </div>
+
+            <div class="group-performance-meta">
+              <span>In Progress: {{ member.inProgress }}</span>
+              <span>To Do: {{ member.todo }}</span>
+            </div>
+
+          </div>
+        }
+
+      </div>
+
+    }
+  } @else {
+    <div class="empty-state compact-empty">
+      <p>Member performance will appear when tasks are assigned.</p>
+    </div>
+  }
+
+</section>
 
           <div class="analytics-note">
             <span>ⓘ</span>

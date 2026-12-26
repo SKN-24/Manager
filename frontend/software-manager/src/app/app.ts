@@ -335,6 +335,16 @@ readonly navigationItems = [
 
     this.activePage = page;
     this.authError = '';
+    if (
+  this.isMember &&
+  [
+    'Group-wise Dashboard',
+    'Reports & Analytics',
+    'Task Progress Reports'
+  ].includes(page)
+) {
+  void this.loadMemberDashboardData();
+}
 
     if (page === 'Communication') {
       if (
@@ -386,18 +396,54 @@ get pageDescription(): string {
 // GROUP-WISE DASHBOARD DATA
 // =====================================================
 
-readonly dashboardGroups = [2, 5, 8, 11, 14, 17];
 selectedDashboardGroup: number | null = null;
+
 openGroupDashboard(group: number): void {
   this.selectedDashboardGroup = group;
 }
 
 getGroupMembers(group: number): UserAccount[] {
+  const groupName = `Group ${group}`;
+
+  const assignedUids = new Set(
+    this.tasks
+      .filter(task => task.groupName === groupName)
+      .map(task => task.assignedToUid)
+      .filter((uid): uid is string => !!uid)
+  );
+
   return this.teamMembers.filter(
-    member => member.groupNo === String(group)
+    member =>
+      member.role === 'Member' &&
+      assignedUids.has(member.uid)
   );
 }
 
+get dashboardGroups(): number[] {
+  const groupNames = this.isMember
+    ? this.myGroups
+    : this.groups;
+
+  const groupNumbers = groupNames
+    .map(groupName => {
+      const match = groupName.match(/^Group\s+(\d+)$/i);
+      return match ? Number(match[1]) : null;
+    })
+    .filter((group): group is number => group !== null);
+
+  if (this.isManager || this.isAdmin) {
+    return [
+      ...new Set([
+        2, 5, 8, 11, 14, 17,
+        ...groupNumbers
+      ])
+    ].sort((a, b) => a - b);
+  }
+
+  return [...new Set(groupNumbers)].sort(
+    (a, b) => a - b
+  );
+}
 getGroupTasks(group: number): ProjectTask[] {
   return this.tasks.filter(
     task => task.groupName === `Group ${group}`
@@ -1254,7 +1300,45 @@ get selectedProjectTasks(): ProjectTask[] {
         )
       : 0;
   }
+getMemberPerformanceForGroup(groupName: string) {
+  const groupTasks = this.getTasksForGroup(groupName);
 
+  const memberUids = [
+    ...new Set(
+      groupTasks
+        .map(task => task.assignedToUid)
+        .filter((uid): uid is string => !!uid)
+    )
+  ];
+
+  return memberUids.map(uid => {
+    const memberTasks = groupTasks.filter(
+      task => task.assignedToUid === uid
+    );
+
+    const completed = memberTasks.filter(
+      task => task.status === 'Done'
+    ).length;
+
+    return {
+      uid,
+      name: memberTasks.find(
+        task => task.assignedToName
+      )?.assignedToName || 'Member',
+      total: memberTasks.length,
+      completed,
+      inProgress: memberTasks.filter(
+        task => task.status === 'In Progress'
+      ).length,
+      todo: memberTasks.filter(
+        task => task.status === 'To Do'
+      ).length,
+      progress: memberTasks.length
+        ? Math.round(completed / memberTasks.length * 100)
+        : 0
+    };
+  });
+}
   getMemberAvailability(uid: string): string {
     const memberTasks = this.tasks.filter(
       task => task.assignedToUid === uid
@@ -1451,7 +1535,9 @@ if (selectedTask.assignedToUid !== this.currentUser.uid) {
     this.progressReportLearned = '';
     this.progressReportStatus = 'In Progress';
     this.progressReportEvidenceLinks = '';
-
+if (this.isMember) {
+  await this.loadMemberDashboardData();
+}
   } catch (error) {
     console.error('Progress report submission error:', error);
 
@@ -2452,64 +2538,127 @@ async deleteProgressReport(
     }
   }
 
+private async loadMemberDashboardData(): Promise<void> {
+  if (!this.currentUser || !this.isMember) {
+    return;
+  }
+
+  try {
+    const response = await this.apiService.get<{
+      status: string;
+      groups: number[];
+      members: UserAccount[];
+      reports: TaskProgressReport[];
+    }>('/api/groups/dashboard');
+
+    this.zone.run(() => {
+      this.teamMembers = response.members || [];
+
+      this.taskProgressReports = (
+        response.reports || []
+      ).map(report => ({
+        ...report,
+        evidenceLinks: report.evidenceLinks || [],
+        feedback: report.feedback || '',
+        feedbackBy: report.feedbackBy || '',
+        createdAt: report.createdAt || null,
+        feedbackAt: report.feedbackAt || null
+      }));
+
+      // Keep the selected group valid for this member.
+      if (
+        this.selectedDashboardGroup !== null &&
+        !this.dashboardGroups.includes(
+          this.selectedDashboardGroup
+        )
+      ) {
+        this.selectedDashboardGroup = null;
+      }
+
+      this.cdr.detectChanges();
+    });
+
+  } catch (error) {
+    console.error(
+      'Member dashboard loading error:',
+      error
+    );
+
+    this.zone.run(() => {
+      this.progressReportNotice =
+        'Unable to load group members and progress reports.';
+
+      this.cdr.detectChanges();
+    });
+  }
+}
+
 
   // =====================================================
   // REAL-TIME DATA LISTENERS
   // =====================================================
+// =====================================================
+// REAL-TIME DATA LISTENERS
+// =====================================================
 
-  private startDataListeners(): void {
-    this.stopDataListeners();
+private startDataListeners(): void {
+  this.stopDataListeners();
 
-    if (!this.currentUser) {
-      return;
-    }
-
-    // PROJECTS - FASTAPI
-
-    void this.loadProjectsFromApi();
-
-    // TASKS - FASTAPI
-
-    void this.loadTasksFromApi();
-
-    // TEAM MEMBERS - FIRESTORE
-
-    if (this.isManager || this.isAdmin) {
-      this.userListener = onSnapshot(
-        collection(db, 'users'),
-        snapshot => {
-          this.zone.run(() => {
-            this.teamMembers = snapshot.docs.map(item => {
-              const data = item.data();
-
-              return {
-                uid: item.id,
-                fullName: data['fullName'] || '',
-                email: data['email'] || '',
-                role: data['role'] || 'Member',
-                contactNumber: data['contactNumber'] || '',
-                admissionNumber: data['admissionNumber'] || '',
-                groupNo: String(data['groupNo'] || '')
-              };
-            });
-
-            this.cdr.detectChanges();
-          });
-        },
-        error => {
-          console.error(
-            'Users listener error:',
-            error
-          );
-        }
-      );
-    } else {
-      this.teamMembers = [];
-    }
-      this.startFormsListeners();
-      this.startProgressReportListener();
+  if (!this.currentUser) {
+    return;
   }
 
+  // PROJECTS - FASTAPI
+  void this.loadProjectsFromApi();
+
+  // TASKS - FASTAPI
+  void this.loadTasksFromApi();
+
+  // TEAM MEMBERS
+  if (this.isManager || this.isAdmin) {
+
+    // MANAGER / ADMIN - FIRESTORE
+    this.userListener = onSnapshot(
+      collection(db, 'users'),
+      snapshot => {
+        this.zone.run(() => {
+          this.teamMembers = snapshot.docs.map(item => {
+            const data = item.data();
+
+            return {
+              uid: item.id,
+              fullName: data['fullName'] || '',
+              email: data['email'] || '',
+              role: data['role'] || 'Member',
+              contactNumber: data['contactNumber'] || '',
+              admissionNumber: data['admissionNumber'] || '',
+              groupNo: String(data['groupNo'] || '')
+            };
+          });
+
+          this.cdr.detectChanges();
+        });
+      },
+      error => {
+        console.error(
+          'Users listener error:',
+          error
+        );
+      }
+    );
+
+  } else if (this.isMember) {
+
+    // MEMBER - FASTAPI GROUP DASHBOARD
+    void this.loadMemberDashboardData();
+
+  } else {
+    this.teamMembers = [];
+  }
+
+  this.startFormsListeners();
+  this.startProgressReportListener();
+}
  private stopDataListeners(): void {
   this.projectListener?.();
   this.taskListener?.();
