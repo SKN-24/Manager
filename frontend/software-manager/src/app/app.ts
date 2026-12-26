@@ -1334,8 +1334,14 @@ getMemberPerformanceForGroup(groupName: string) {
         task => task.status === 'To Do'
       ).length,
       progress: memberTasks.length
-        ? Math.round(completed / memberTasks.length * 100)
-        : 0
+  ? Math.round(
+      memberTasks.reduce((total, task) => {
+        if (task.status === 'Done') return total + 100;
+        if (task.status === 'In Progress') return total + 50;
+        return total;
+      }, 0) / memberTasks.length
+    )
+  : 0
     };
   });
 }
