@@ -53,10 +53,11 @@ def create_task(
         )
 
 
+
 # ==========================================
 # GET TASKS
 # Manager and Admin: All tasks
-# Member: Only assigned tasks
+# Member: All tasks in their assigned groups
 # ==========================================
 
 @router.get("/")
@@ -64,8 +65,27 @@ def get_tasks(
     current_user=Depends(get_current_user)
 ):
     try:
-        if current_user["role"] == "Member":
+        role = current_user["role"]
+
+        # Manager and Admin can see all tasks.
+        if role in ("Software Manager", "Admin"):
             documents = (
+                db.collection(COLLECTION)
+                .stream()
+            )
+
+            tasks = []
+
+            for document in documents:
+                task = document.to_dict() or {}
+                task["id"] = document.id
+                tasks.append(task)
+
+        # Members can see all tasks in their assigned groups.
+        elif role == "Member":
+
+            # STEP 1: Find tasks directly assigned to this member.
+            assigned_documents = (
                 db.collection(COLLECTION)
                 .where(
                     "assignedToUid",
@@ -74,30 +94,58 @@ def get_tasks(
                 )
                 .stream()
             )
+
+            assigned_groups = set()
+
+            for document in assigned_documents:
+                task = document.to_dict() or {}
+
+                group_name = (task.get("groupName") or "").strip()
+
+                if group_name:
+                    assigned_groups.add(group_name)
+
+            # STEP 2: Fetch all tasks belonging to those groups.
+            tasks_by_id = {}
+
+            for group_name in assigned_groups:
+                group_documents = (
+                    db.collection(COLLECTION)
+                    .where(
+                        "groupName",
+                        "==",
+                        group_name
+                    )
+                    .stream()
+                )
+
+                for document in group_documents:
+                    task = document.to_dict() or {}
+                    task["id"] = document.id
+
+                    tasks_by_id[document.id] = task
+
+            tasks = list(tasks_by_id.values())
+
         else:
-            documents = (
-                db.collection(COLLECTION)
-                .stream()
+            raise HTTPException(
+                status_code=403,
+                detail="You do not have permission to view tasks."
             )
-
-        tasks = []
-
-        for document in documents:
-            task = document.to_dict() or {}
-            task["id"] = document.id
-            tasks.append(task)
 
         return {
             "status": "success",
             "tasks": tasks
         }
 
+    except HTTPException:
+        raise
+
     except Exception as error:
         raise HTTPException(
             status_code=500,
             detail=f"Could not fetch tasks: {str(error)}"
         )
-
 
 # ==========================================
 # GET SINGLE TASK

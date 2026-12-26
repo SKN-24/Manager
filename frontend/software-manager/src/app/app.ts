@@ -1057,12 +1057,30 @@ async deleteFormResponse(responseId: string): Promise<void> {
     );
   }
 
-  get selectedProjectTasks(): ProjectTask[] {
+  
+get selectedProjectTasks(): ProjectTask[] {
+
+  // Manager and Admin see every task in the selected project.
+  if (this.isManager || this.isAdmin) {
     return this.tasks.filter(
       task => task.projectId === this.selectedProjectId
     );
   }
 
+  // Members see all tasks in their assigned groups
+  // within the selected project.
+  if (this.isMember) {
+    const memberGroups = this.myGroups;
+
+    return this.tasks.filter(
+      task =>
+        task.projectId === this.selectedProjectId &&
+        memberGroups.includes(task.groupName)
+    );
+  }
+
+  return [];
+}
 
   // =====================================================
   // GROUP MANAGEMENT
@@ -2282,14 +2300,14 @@ async deleteProgressReport(
       const data = snapshot.data();
 
       const account: UserAccount = {
-        uid: user.uid,
-        fullName: data['fullName'] || '',
-        email: data['email'] || user.email || '',
-        role: data['role'] || 'Member',
-        contactNumber: data['contactNumber'] || '',
-        admissionNumber: data['admissionNumber'] || ''
-      };
-
+  uid: user.uid,
+  fullName: data['fullName'] || '',
+  email: data['email'] || user.email || '',
+  role: data['role'] || 'Member',
+  contactNumber: data['contactNumber'] || '',
+  admissionNumber: data['admissionNumber'] || '',
+  groupNo: String(data['groupNo'] || '')
+};
       this.zone.run(() => {
         this.currentUser = account;
 
